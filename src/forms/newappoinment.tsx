@@ -329,14 +329,15 @@ export default function BookAppointment({ onBack, onBooked }: BookAppointmentPro
       <style>{styles}</style>
       <div className="ba-shell">
         <header className="ba-header">
+          <div>
+            <p className="ba-eyebrow">FRONT DESK</p>
+            <h1 className="ba-title">Book appointment</h1>
+          </div>
           {onBack && (
             <button type="button" className="ba-back" onClick={onBack}>
-              <span aria-hidden="true">←</span> Back
+              ← Back to dashboard
             </button>
           )}
-        
-          <h1 className="ba-title">Book appointment</h1>
-          
         </header>
 
         {error && (
@@ -824,26 +825,24 @@ const styles = `
 }
 .ba-header {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
 }
 .ba-back {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: none;
-  color: #0f766e;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 9px;
   cursor: pointer;
-  padding: 0;
-  margin-bottom: 10px;
 }
 .ba-back:hover {
-  color: #115e59;
+  background: #f8fafc;
 }
 .ba-eyebrow {
   margin: 0;

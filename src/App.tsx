@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import FrontDeskDashboard, { type Appointment } from './pages/frontdesk-dashboard'
-import BookAppointment, { type BookedAppointmentPayload } from './pages/book-appoinment'
+import BookAppointment, { type BookedAppointmentPayload } from './forms/newappoinment'
 import NewPatient from './pages/newpatient'
+import AppointmentPage from './pages/Appointment'
+import OpVisit from './pages/opvisit'
 
-type Screen = 'frontdesk' | 'book-appointment' | 'new-patient'
+type Screen = 'frontdesk' | 'book-appointment' | 'new-patient' | 'op-visit' | 'view-appointments'
 
 function App() {
   const [screen, setScreen] = useState<Screen>('frontdesk')
@@ -31,11 +33,32 @@ function App() {
     )
   }
 
+  if (screen === 'op-visit') {
+    return (
+      <main>
+        <OpVisit onBack={() => setScreen('frontdesk')} />
+      </main>
+    )
+  }
+
+  if (screen === 'view-appointments') {
+    return (
+      <main>
+        <AppointmentPage
+          onBack={() => setScreen('frontdesk')}
+          appointments={bookedAppointments}
+        />
+      </main>
+    )
+  }
+
   return (
     <main>
       <FrontDeskDashboard
         onBookAppointment={() => setScreen('book-appointment')}
         onNewPatient={() => setScreen('new-patient')}
+        onOpVisit={() => setScreen('op-visit')}
+        onViewAppointments={() => setScreen('view-appointments')}
         bookedAppointments={bookedAppointments}
       />
     </main>

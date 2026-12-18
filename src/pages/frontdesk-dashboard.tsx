@@ -242,9 +242,10 @@ const iconPaths: Record<IconName, ReactNode> = {
   ),
   discharge: (
     <>
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <path d="m16 17 5-5-5-5" />
-      <path d="M21 12H9" />
+      <path d="M2 4v16" />
+      <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+      <path d="M2 17h20" />
+      <path d="M6 8v9" />
     </>
   ),
   visitor: (
@@ -314,7 +315,7 @@ interface MenuItem {
 const menuItems: MenuItem[] = [
   { key: 'new-patient', label: 'New Patient', icon: 'register' },
   { key: 'book-appointment', label: 'Book Appointment', icon: 'calendar' },
-  { key: 'op-visit', label: 'OP Visit', icon: 'opd' },
+
   { key: 'billing', label: 'Billing', icon: 'billing' },
   { key: 'view-appointments', label: 'View Appointments', icon: 'list' },
 ]
@@ -322,10 +323,12 @@ const menuItems: MenuItem[] = [
 interface FrontDeskDashboardProps {
   onBookAppointment?: () => void
   onNewPatient?: () => void
+  onOpVisit?: () => void
+  onViewAppointments?: () => void
   bookedAppointments?: Appointment[]
 }
 
-export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bookedAppointments = [] }: FrontDeskDashboardProps) {
+export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, onOpVisit, onViewAppointments, bookedAppointments = [] }: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
   const [appointments, setAppointments] = useState<Appointment[]>(() => [
     ...bookedAppointments,
@@ -345,13 +348,6 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
   const [activeMenu, setActiveMenu] = useState<MenuKey>('new-patient')
   const searchRef = useRef<HTMLInputElement>(null)
   const appointmentsRef = useRef<HTMLDivElement>(null)
-
-  const now = new Date()
-  const todayLabel = now.toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
 
   const nextToken = queue.reduce((max, patient) => Math.max(max, patient.token), 0) + 1
   const waitingCount = queue.filter((patient) => patient.status === 'Waiting').length
@@ -461,6 +457,10 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
       return
     }
     if (key === 'op-visit') {
+      if (onOpVisit) {
+        onOpVisit()
+        return
+      }
       setShowWalkIn(true)
       setShowRegister(false)
       return
@@ -470,21 +470,17 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
       return
     }
     if (key === 'view-appointments') {
+      if (onViewAppointments) {
+        onViewAppointments()
+        return
+      }
       appointmentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 
   const quickActions: QuickAction[] = [
-    {
-      id: 'checkin',
-      label: 'Check in',
-      hint: 'Search queue',
-      icon: 'checkin',
-      run: () => {
-        searchRef.current?.focus()
-        setNotice('Search the queue by name, MRN or department to check a patient in.')
-      },
-    },
+   
+    
     {
       id: 'walkin',
       label: 'Walk-in OPD',
@@ -568,9 +564,7 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
           <div>
             <p className="fd-eyebrow">FRONT DESK</p>
             <h1 className="fd-title">Welcome Ananya</h1>
-            <p className="fd-subtitle">
-              {todayLabel} · Morning shift · Front desk 1
-            </p>
+          
           </div>
           <div className="fd-header-right">
             <span className="fd-live">
@@ -612,7 +606,7 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
               <div className="fd-card-head">
                 <div>
                   <h2 className="fd-card-title">Quick actions</h2>
-                  <p className="fd-card-sub">Daily front desk workflows in one place.</p>
+                  
                 </div>
               </div>
               <div className="fd-actions">
@@ -638,10 +632,8 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
                 <div className="fd-card-head">
                   <div>
                     <h2 className="fd-card-title">Register patient</h2>
-                    <p className="fd-card-sub">
-                      Creates an OPD token and adds the patient to today&apos;s queue.
-                    </p>
-                  </div>
+                
+                    </div>
                   <button type="button" className="fd-link" onClick={() => setShowRegister(false)}>
                     Close
                   </button>
@@ -652,7 +644,7 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
                     <input
                       value={formName}
                       onChange={(event) => setFormName(event.target.value)}
-                      placeholder="e.g. Riya Kapoor"
+                      placeholder="Enter full name"
                       required
                     />
                   </label>
@@ -661,7 +653,7 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bo
                     <input
                       value={formPhone}
                       onChange={(event) => setFormPhone(event.target.value)}
-                      placeholder="10-digit mobile"
+                      placeholder="Enter phone number"
                       inputMode="tel"
                     />
                   </label>
