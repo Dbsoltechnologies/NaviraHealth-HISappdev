@@ -286,7 +286,11 @@ const statusClass: Record<QueueStatus, string> = {
 
 const queueFilters: QueueFilter[] = ['All', 'Waiting', 'In Consultation', 'Completed']
 
-export default function FrontDeskDashboard() {
+interface FrontDeskDashboardProps {
+  onBookAppointment?: () => void
+}
+
+export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
   const [registeredToday, setRegisteredToday] = useState(42)
@@ -422,7 +426,13 @@ export default function FrontDeskDashboard() {
       label: 'Book appointment',
       hint: 'OPD scheduler',
       icon: 'calendar',
-      run: () => setNotice('Appointment booking is not connected to a screen yet.'),
+      run: () => {
+        if (onBookAppointment) {
+          onBookAppointment()
+          return
+        }
+        setNotice('Appointment booking is not connected to a screen yet.')
+      },
     },
     {
       id: 'walkin',
