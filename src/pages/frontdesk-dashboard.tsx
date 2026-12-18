@@ -202,6 +202,7 @@ type IconName =
   | 'discharge'
   | 'visitor'
   | 'search'
+  | 'list'
 
 const iconPaths: Record<IconName, ReactNode> = {
   register: (
@@ -260,6 +261,12 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="m21 21-4.35-4.35" />
     </>
   ),
+  list: (
+    <>
+      <path d="M8 6h13M8 12h13M8 18h13" />
+      <path d="M3 6h.01M3 12h.01M3 18h.01" />
+    </>
+  ),
 }
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -296,12 +303,29 @@ const statusClass: Record<QueueStatus, string> = {
 
 const queueFilters: QueueFilter[] = ['All', 'Waiting', 'In Consultation', 'Completed']
 
+type MenuKey = 'new-patient' | 'book-appointment' | 'op-visit' | 'billing' | 'view-appointments'
+
+interface MenuItem {
+  key: MenuKey
+  label: string
+  icon: IconName
+}
+
+const menuItems: MenuItem[] = [
+  { key: 'new-patient', label: 'New Patient', icon: 'register' },
+  { key: 'book-appointment', label: 'Book Appointment', icon: 'calendar' },
+  { key: 'op-visit', label: 'OP Visit', icon: 'opd' },
+  { key: 'billing', label: 'Billing', icon: 'billing' },
+  { key: 'view-appointments', label: 'View Appointments', icon: 'list' },
+]
+
 interface FrontDeskDashboardProps {
   onBookAppointment?: () => void
+  onNewPatient?: () => void
   bookedAppointments?: Appointment[]
 }
 
-export default function FrontDeskDashboard({ onBookAppointment, bookedAppointments = [] }: FrontDeskDashboardProps) {
+export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, bookedAppointments = [] }: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
   const [appointments, setAppointments] = useState<Appointment[]>(() => [
     ...bookedAppointments,
@@ -318,7 +342,9 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
   const [formName, setFormName] = useState('')
   const [formPhone, setFormPhone] = useState('')
   const [formDept, setFormDept] = useState<Department>('General Medicine')
+  const [activeMenu, setActiveMenu] = useState<MenuKey>('new-patient')
   const searchRef = useRef<HTMLInputElement>(null)
+  const appointmentsRef = useRef<HTMLDivElement>(null)
 
   const now = new Date()
   const todayLabel = now.toLocaleDateString('en-IN', {
@@ -415,14 +441,40 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
     setNotice(`${appointment.patient} checked in for ${appointment.time} · ${appointment.doctor}.`)
   }
 
+  const handleMenuClick = (key: MenuKey) => {
+    setActiveMenu(key)
+    if (key === 'new-patient') {
+      if (onNewPatient) {
+        onNewPatient()
+        return
+      }
+      setShowRegister(true)
+      setShowWalkIn(false)
+      return
+    }
+    if (key === 'book-appointment') {
+      if (onBookAppointment) {
+        onBookAppointment()
+      } else {
+        setNotice('Appointment booking is not connected to a screen yet.')
+      }
+      return
+    }
+    if (key === 'op-visit') {
+      setShowWalkIn(true)
+      setShowRegister(false)
+      return
+    }
+    if (key === 'billing') {
+      setNotice('The billing counter is not connected to this page yet.')
+      return
+    }
+    if (key === 'view-appointments') {
+      appointmentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
   const quickActions: QuickAction[] = [
-    {
-      id: 'register',
-      label: 'Register patient',
-      hint: 'New OPD / IPD',
-      icon: 'register',
-      run: () => setShowRegister(true),
-    },
     {
       id: 'checkin',
       label: 'Check in',
@@ -434,31 +486,11 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
       },
     },
     {
-      id: 'appointment',
-      label: 'Book appointment',
-      hint: 'OPD scheduler',
-      icon: 'calendar',
-      run: () => {
-        if (onBookAppointment) {
-          onBookAppointment()
-          return
-        }
-        setNotice('Appointment booking is not connected to a screen yet.')
-      },
-    },
-    {
       id: 'walkin',
       label: 'Walk-in OPD',
       hint: 'Token counter',
       icon: 'opd',
       run: () => setShowWalkIn(true),
-    },
-    {
-      id: 'billing',
-      label: 'Billing & payment',
-      hint: 'Cashier desk',
-      icon: 'billing',
-      run: () => setNotice('The billing counter is not connected to this page yet.'),
     },
     {
       id: 'emergency',
@@ -501,7 +533,37 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
   return (
     <div className="fd-page">
       <style>{styles}</style>
-      <div className="fd-shell">
+      <div className="fd-layout">
+        <aside className="fd-sidebar" aria-label="Front desk menu">
+          <div className="fd-sidebar-brand">
+            <span className="fd-sidebar-mark">NH</span>
+            <div>
+              <div className="fd-sidebar-title">NaviraHealth</div>
+              <div className="fd-sidebar-sub">Front Desk</div>
+            </div>
+          </div>
+          <nav className="fd-sidebar-nav">
+            <p className="fd-sidebar-section">Menu</p>
+            {menuItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={activeMenu === item.key ? 'fd-sidebar-item active' : 'fd-sidebar-item'}
+                onClick={() => handleMenuClick(item.key)}
+              >
+                <span className="fd-sidebar-icon">
+                  <Icon name={item.icon} size={18} />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="fd-sidebar-foot">
+            <span className="fd-sidebar-shift">Shift ends 4:00 pm</span>
+          </div>
+        </aside>
+
+        <div className="fd-shell">
         <header className="fd-header">
           <div>
             <p className="fd-eyebrow">FRONT DESK</p>
@@ -637,9 +699,8 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
                 <div className="fd-card-head">
                   <div>
                     <h2 className="fd-card-title">Walk-in OPD token</h2>
-                    <p className="fd-card-sub">
-                      Next token #{nextToken} · same-day visit without an appointment.
-                    </p>
+                  
+                    
                   </div>
                   <button type="button" className="fd-link" onClick={() => setShowWalkIn(false)}>
                     Close
@@ -688,7 +749,7 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
               <div className="fd-card-head">
                 <div>
                   <h2 className="fd-card-title">Live OPD queue</h2>
-                  <p className="fd-card-sub">{queue.length} tokens issued today.</p>
+                  
                 </div>
                 <button type="button" className="fd-btn fd-btn-primary fd-btn-sm" onClick={callNext}>
                   Call next
@@ -769,7 +830,7 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
           </div>
 
           <div className="fd-column">
-            <section className="fd-card" aria-label="Today's appointments">
+            <section className="fd-card" aria-label="Today's appointments" ref={appointmentsRef}>
               <div className="fd-card-head">
                 <div>
                   <h2 className="fd-card-title">Today&apos;s appointments</h2>
@@ -849,6 +910,7 @@ export default function FrontDeskDashboard({ onBookAppointment, bookedAppointmen
           <span>NaviraHealth HIS · Front desk</span>
           <span>Shift ends at 4:00 pm</span>
         </footer>
+        </div>
       </div>
     </div>
   )
@@ -859,11 +921,119 @@ const styles = `
   min-height: 100vh;
   background: #f3f6fb;
   color: #0f172a;
-  padding: 28px 24px 40px;
+}
+.fd-layout {
+  display: flex;
+  min-height: 100vh;
+}
+.fd-sidebar {
+  width: 240px;
+  flex: 0 0 240px;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  padding: 24px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.fd-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 20px;
+  border-bottom: 1px solid #eef2f7;
+  margin-bottom: 18px;
+}
+.fd-sidebar-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0f766e, #0ea5e9);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.fd-sidebar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.fd-sidebar-sub {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.fd-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fd-sidebar-section {
+  margin: 0 0 8px;
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.fd-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 10px;
+  color: #475569;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.fd-sidebar-item:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.fd-sidebar-item.active {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-color: #ccfbf1;
+}
+.fd-sidebar-icon {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fd-sidebar-foot {
+  margin-top: auto;
+  padding: 16px 10px 0;
+  border-top: 1px solid #eef2f7;
+}
+.fd-sidebar-shift {
+  font-size: 11px;
+  color: #94a3b8;
 }
 .fd-shell {
+  flex: 1;
+  min-width: 0;
   max-width: 1240px;
   margin: 0 auto;
+  padding: 28px 24px 40px;
   display: flex;
   flex-direction: column;
   gap: 20px;
