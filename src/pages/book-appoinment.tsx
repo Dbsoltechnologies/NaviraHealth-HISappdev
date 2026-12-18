@@ -128,11 +128,32 @@ function bookedSlotsFor(doctor: string, date: string): Set<string> {
   return booked
 }
 
-interface BookAppointmentProps {
-  onBack?: () => void
+export interface BookedAppointmentPayload {
+  id: string
+  time: string
+  patient: string
+  mrn: string
+  doctor: string
+  department: string
+  status: 'Scheduled' | 'Checked In'
+  date: string
 }
 
-export default function BookAppointment({ onBack }: BookAppointmentProps) {
+interface ConfirmationDetails {
+  patient: string
+  phone: string
+  doctor: string
+  slot: string
+  reason: string
+  date: string
+}
+
+interface BookAppointmentProps {
+  onBack?: () => void
+  onBooked?: (appointment: BookedAppointmentPayload) => void
+}
+
+export default function BookAppointment({ onBack, onBooked }: BookAppointmentProps) {
   const [patientName, setPatientName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -157,16 +178,24 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
   const [date, setDate] = useState('')
   const [selectedSlot, setSelectedSlot] = useState('')
   const [reason, setReason] = useState('')
-  const [confirmation, setConfirmation] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState<ConfirmationDetails | null>(null)
+  const [pendingAppointment, setPendingAppointment] = useState<BookedAppointmentPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const availableDoctors = doctors[department]
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getLocalToday()
 
   const booked = useMemo(() => {
     if (!date) return new Set<string>()
     return bookedSlotsFor(doctor, date)
   }, [doctor, date])
+
+  const closeConfirmation = () => {
+    const appointment = pendingAppointment
+    setConfirmation(null)
+    setPendingAppointment(null)
+    if (appointment && onBooked) onBooked(appointment)
+  }
 
   useEffect(() => {
     const code = pincode.trim()
@@ -248,18 +277,26 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
       return
     }
 
-    const contactParts = [phoneValue, email.trim() ? `Email: ${email.trim()}` : null]
-      .filter(Boolean)
-      .join(' · ')
-    const addressParts = [addressLine.trim(), city.trim(), stateName.trim(), pincode.trim()]
-      .filter(Boolean)
-      .join(', ')
+    const appointment: BookedAppointmentPayload = {
+      id: `booked-${Date.now()}`,
+      time: to24Hour(selectedSlot),
+      patient: name,
+      mrn: `MRN-${Date.now().toString().slice(-5)}`,
+      doctor,
+      department,
+      status: 'Scheduled',
+      date,
+    }
 
-    setConfirmation(
-      `Appointment booked for ${name} (${age.trim()} yrs, ${gender}) · ${visitType} · ${department} · ${doctor} · ${formatDate(
-        date,
-      )} at ${selectedSlot}. Contact: ${contactParts}. Address: ${addressParts}.`,
-    )
+    setConfirmation({
+      patient: name,
+      phone: phoneValue,
+      doctor,
+      slot: selectedSlot,
+      reason: reason.trim(),
+      date: formatDate(date),
+    })
+    setPendingAppointment(date === getLocalToday() && onBooked ? appointment : null)
 
     setPatientName('')
     setPhone('')
@@ -301,19 +338,6 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
           <h1 className="ba-title">Book appointment</h1>
           
         </header>
-
-        {confirmation && (
-          <div className="ba-notice ba-notice-success" role="status">
-            <span>{confirmation}</span>
-            <button
-              type="button"
-              onClick={() => setConfirmation(null)}
-              aria-label="Dismiss message"
-            >
-              ×
-            </button>
-          </div>
-        )}
 
         {error && (
           <div className="ba-notice ba-notice-error" role="alert">
@@ -521,13 +545,13 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
               <h2 className="ba-section-title">Previous medical information.</h2>
               
             </div>
-            <div className="ba-grid">
-              <label className="ba-field ba-span-2">
+            <div className="ba-grid ba-grid-2">
+              <label className="ba-field">
                 Previous treatment 
                 <textarea
                   value={previousTreatmentDetails}
                   onChange={(event) => setPreviousTreatmentDetails(event.target.value)}
-                  placeholder="e.g. Previous hospitalization, retreatment history, dates, doctor/hospital"
+                  placeholder=" Previous hospitalization medical history"
                   rows={4}
                 />
               </label>
@@ -547,7 +571,7 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
                     }}
                   />
                   <span className="ba-upload-btn">Choose files</span>
-                  <span className="ba-upload-hint">PDF, DOC, DOCX, or images</span>
+                  
                 </label>
                 {documents.length > 0 && (
                   <ul className="ba-file-list">
@@ -685,6 +709,70 @@ export default function BookAppointment({ onBack }: BookAppointmentProps) {
             )}
           </div>
         </form>
+
+        {confirmation && (
+          <div className="ba-modal-backdrop">
+            <div
+              className="ba-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ba-confirm-title"
+            >
+              <button
+                type="button"
+                className="ba-modal-close"
+                onClick={closeConfirmation}
+                aria-label="Close confirmation"
+              >
+                ×
+              </button>
+              <div className="ba-modal-check" aria-hidden="true">
+                ✓
+              </div>
+              <h2 id="ba-confirm-title" className="ba-modal-title">
+                Booking confirmed
+              </h2>
+              <p className="ba-modal-subtitle">
+                Your appointment has been booked successfully.
+              </p>
+              <dl className="ba-modal-details">
+                <div className="ba-modal-row">
+                  <dt>Patient name</dt>
+                  <dd>{confirmation.patient}</dd>
+                </div>
+                <div className="ba-modal-row">
+                  <dt>Phone number</dt>
+                  <dd>{confirmation.phone}</dd>
+                </div>
+                <div className="ba-modal-row">
+                  <dt>Doctor name</dt>
+                  <dd>{confirmation.doctor}</dd>
+                </div>
+                <div className="ba-modal-row">
+                  <dt>Time slot</dt>
+                  <dd>{confirmation.slot}</dd>
+                </div>
+                <div className="ba-modal-row">
+                  <dt>Reason for visit</dt>
+                  <dd>{confirmation.reason}</dd>
+                </div>
+                <div className="ba-modal-row">
+                  <dt>Date</dt>
+                  <dd>{confirmation.date}</dd>
+                </div>
+              </dl>
+              <div className="ba-modal-actions">
+                <button
+                  type="button"
+                  className="ba-btn ba-btn-primary"
+                  onClick={closeConfirmation}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -699,6 +787,25 @@ function formatDate(value: string): string {
     month: 'short',
     year: 'numeric',
   })
+}
+
+function to24Hour(slot: string): string {
+  const match = slot.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
+  if (!match) return slot
+  let hours = Number(match[1])
+  const minutes = match[2]
+  const period = match[3].toUpperCase()
+  if (period === 'AM' && hours === 12) hours = 0
+  if (period === 'PM' && hours !== 12) hours += 12
+  return `${String(hours).padStart(2, '0')}:${minutes}`
+}
+
+function getLocalToday(): string {
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 const styles = `
@@ -783,6 +890,102 @@ const styles = `
   line-height: 1;
   padding: 0;
 }
+.ba-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.ba-modal {
+  position: relative;
+  width: min(420px, 100%);
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.ba-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.ba-modal-close:hover {
+  color: #475569;
+}
+.ba-modal-check {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 22px;
+  font-weight: 700;
+}
+.ba-modal-title {
+  margin: 0;
+  font-size: 20px;
+  color: #0f172a;
+}
+.ba-modal-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+}
+.ba-modal-details {
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ba-modal-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.ba-modal-row dt {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+.ba-modal-row dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+.ba-modal-actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
 .ba-card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -822,6 +1025,9 @@ const styles = `
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px 20px;
   align-items: start;
+}
+.ba-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ba-field {
   display: flex;
@@ -878,14 +1084,15 @@ const styles = `
 .ba-upload {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 9px;
   background: #fff;
   cursor: pointer;
-  min-height: 96px;
+  min-height: 120px;
   width: 100%;
   box-sizing: border-box;
   font: inherit;
@@ -914,13 +1121,14 @@ const styles = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
+  padding: 14px 32px;
   border-radius: 8px;
   background: #fff;
   border: 1px solid #cbd5e1;
   color: #0f766e;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  min-width: 260px;
 }
 .ba-upload-hint {
   font-size: 11px;

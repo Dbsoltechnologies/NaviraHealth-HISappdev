@@ -88,13 +88,13 @@ const initialQueue: QueuePatient[] = [
   },
 ]
 
-interface Appointment {
+export interface Appointment {
   id: string
   time: string
   patient: string
   mrn: string
   doctor: string
-  department: Department
+  department: string
   status: 'Scheduled' | 'Checked In'
 }
 
@@ -117,32 +117,42 @@ const initialAppointments: Appointment[] = [
     department: 'Cardiology',
     status: 'Scheduled',
   },
+  
+]
+
+interface UpcomingAppointment {
+  id: string
+  date: string
+  time: string
+  patient: string
+  doctor: string
+  department: string
+}
+
+const upcomingAppointments: UpcomingAppointment[] = [
   {
-    id: 'a-3',
-    time: '10:45',
-    patient: 'Arjun Das',
-    mrn: 'MRN-24491',
-    doctor: 'Dr. Fernandez',
-    department: 'Orthopaedics',
-    status: 'Scheduled',
+    id: 'u-1',
+    date: 'Tomorrow',
+    time: '09:00',
+    patient: 'Kiran Desai',
+    doctor: 'Dr. Nair',
+    department: 'General Medicine',
   },
   {
-    id: 'a-4',
-    time: '11:15',
-    patient: 'Nisha Gupta',
-    mrn: 'MRN-24496',
+    id: 'u-2',
+    date: 'Tomorrow',
+    time: '11:30',
+    patient: 'Sana Mir',
+    doctor: 'Dr. Kapoor',
+    department: 'Cardiology',
+  },
+  {
+    id: 'u-3',
+    date: '20 Apr',
+    time: '10:15',
+    patient: 'Rahul Jain',
     doctor: 'Dr. Shah',
     department: 'Pediatrics',
-    status: 'Scheduled',
-  },
-  {
-    id: 'a-5',
-    time: '12:00',
-    patient: 'Kabir Singh',
-    mrn: 'MRN-24501',
-    doctor: 'Dr. Bose',
-    department: 'Dermatology',
-    status: 'Scheduled',
   },
 ]
 
@@ -288,11 +298,15 @@ const queueFilters: QueueFilter[] = ['All', 'Waiting', 'In Consultation', 'Compl
 
 interface FrontDeskDashboardProps {
   onBookAppointment?: () => void
+  bookedAppointments?: Appointment[]
 }
 
-export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashboardProps) {
+export default function FrontDeskDashboard({ onBookAppointment, bookedAppointments = [] }: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
+  const [appointments, setAppointments] = useState<Appointment[]>(() => [
+    ...bookedAppointments,
+    ...initialAppointments,
+  ])
   const [registeredToday, setRegisteredToday] = useState(42)
   const [filter, setFilter] = useState<QueueFilter>('All')
   const [query, setQuery] = useState('')
@@ -307,8 +321,6 @@ export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashb
   const searchRef = useRef<HTMLInputElement>(null)
 
   const now = new Date()
-  const hour = now.getHours()
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const todayLabel = now.toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
@@ -493,7 +505,7 @@ export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashb
         <header className="fd-header">
           <div>
             <p className="fd-eyebrow">FRONT DESK</p>
-            <h1 className="fd-title">{greeting}, Ananya</h1>
+            <h1 className="fd-title">Welcome Ananya</h1>
             <p className="fd-subtitle">
               {todayLabel} · Morning shift · Front desk 1
             </p>
@@ -506,7 +518,7 @@ export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashb
             <div className="fd-user">
               <span className="fd-avatar">AN</span>
               <span className="fd-user-name">
-                Ananya Nair
+                Ananya 
                 <span className="fd-user-role">Front desk</span>
               </span>
             </div>
@@ -725,7 +737,7 @@ export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashb
                     {filteredQueue.map((patient) => (
                       <tr key={patient.id}>
                         <td>
-                          <span className="fd-token">#{patient.token}</span>
+                          <span className="fd-token">{patient.token}</span>
                         </td>
                         <td>
                           <div className="fd-patient-name">{patient.name}</div>
@@ -785,6 +797,28 @@ export default function FrontDeskDashboard({ onBookAppointment }: FrontDeskDashb
                       Check in
                     </button>
                   )}
+                </div>
+              ))}
+            </section>
+
+            <section className="fd-card" aria-label="Upcoming appointments">
+              <div className="fd-card-head">
+                <div>
+                  <h2 className="fd-card-title">Upcoming appointments</h2>
+                  <p className="fd-card-sub">{upcomingAppointments.length} scheduled ahead.</p>
+                </div>
+              </div>
+              {upcomingAppointments.map((appointment) => (
+                <div className="fd-appt" key={appointment.id}>
+                  <span className="fd-appt-time">{appointment.time}</span>
+                  <div className="fd-appt-body">
+                    <div className="fd-appt-name">{appointment.patient}</div>
+                    <div className="fd-appt-meta">
+                      {appointment.doctor} · {appointment.department}
+                    </div>
+                    <div className="fd-appt-meta">{appointment.date}</div>
+                  </div>
+                  <span className="fd-chip fd-chip-upcoming">{appointment.date}</span>
                 </div>
               ))}
             </section>
@@ -1230,6 +1264,15 @@ const styles = `
   font-weight: 600;
   white-space: nowrap;
 }
+.fd-chip-waiting,
+.fd-chip-active,
+.fd-chip-done {
+  width: 122px;
+  box-sizing: border-box;
+  justify-content: center;
+  text-align: center;
+  border-radius: 0;
+}
 .fd-chip-waiting {
   background: #fef9c3;
   color: #a16207;
@@ -1245,6 +1288,11 @@ const styles = `
 .fd-chip-checked {
   background: #dcfce7;
   color: #15803d;
+  border-radius: 0;
+}
+.fd-chip-upcoming {
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 .fd-empty {
   padding: 24px;
@@ -1290,7 +1338,7 @@ const styles = `
   font-size: 11px;
   font-weight: 700;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: pointer;
   white-space: nowrap;
 }
