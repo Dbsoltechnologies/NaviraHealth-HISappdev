@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 
 interface BillingProps {
   onBack?: () => void
@@ -39,7 +39,7 @@ interface BillRecord {
   status: BillStatus
 }
 
-const bills: BillRecord[] = [
+const initialBills: BillRecord[] = [
   {
     id: 'b-1',
     billNo: 'BILL-1042',
@@ -263,10 +263,91 @@ function formatINR(value: number): string {
   return `₹${value.toLocaleString('en-IN')}`
 }
 
+interface FormState {
+  billNo: string
+  date: string
+  patient: string
+  mrn: string
+  age: string
+  gender: BillRecord['gender']
+  phone: string
+  address: string
+  consultationDoctor: string
+  consultationDepartment: string
+  consultationDate: string
+  consultationNotes: string
+  consultationCharge: string
+  treatmentName: string
+  treatmentDate: string
+  treatmentDetails: string
+  treatmentDoctor: string
+  treatmentCharge: string
+  admissionRequired: 'No' | 'Yes'
+  admissionType: string
+  roomType: string
+  admissionDate: string
+  dischargeDate: string
+  admissionDays: string
+  admissionNotes: string
+  admissionCharge: string
+  paid: string
+  mode: BillRecord['mode']
+  status: BillStatus
+}
+
+const emptyForm: FormState = {
+  billNo: '',
+  date: '',
+  patient: '',
+  mrn: '',
+  age: '',
+  gender: 'Male',
+  phone: '',
+  address: '',
+  consultationDoctor: '',
+  consultationDepartment: '',
+  consultationDate: '',
+  consultationNotes: '',
+  consultationCharge: '0',
+  treatmentName: '',
+  treatmentDate: '',
+  treatmentDetails: '',
+  treatmentDoctor: '',
+  treatmentCharge: '0',
+  admissionRequired: 'No',
+  admissionType: '',
+  roomType: '',
+  admissionDate: '',
+  dischargeDate: '',
+  admissionDays: '',
+  admissionNotes: '',
+  admissionCharge: '0',
+  paid: '0',
+  mode: 'Cash',
+  status: 'Pending',
+}
+
+function todayDisplayDate(): string {
+  return new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
 export default function Billing({ onBack }: BillingProps) {
+  const [bills, setBills] = useState<BillRecord[]>(initialBills)
   const [filter, setFilter] = useState<BillFilter>('All')
   const [query, setQuery] = useState('')
   const [selectedBill, setSelectedBill] = useState<BillRecord | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [form, setForm] = useState<FormState>(() => ({
+    ...emptyForm,
+    date: todayDisplayDate(),
+    billNo: `BILL-${1050 + initialBills.length}`,
+    mrn: `MRN-${24500 + initialBills.length + 1}`,
+  }))
+  const [formError, setFormError] = useState('')
 
   const totalCollection = bills.reduce((sum, bill) => sum + bill.paid, 0)
   const pendingAmount = bills.reduce((sum, bill) => sum + (bill.amount - bill.paid), 0)
@@ -284,10 +365,110 @@ export default function Billing({ onBack }: BillingProps) {
         bill.department.toLowerCase().includes(search)
       return matchesFilter && matchesSearch
     })
-  }, [filter, query])
+  }, [filter, query, bills])
 
   const handlePrint = () => {
     window.print()
+  }
+
+  const setFormField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  const consultationCharge = Math.max(Number(form.consultationCharge) || 0, 0)
+  const treatmentCharge = Math.max(Number(form.treatmentCharge) || 0, 0)
+  const admissionCharge =
+    form.admissionRequired === 'Yes' ? Math.max(Number(form.admissionCharge) || 0, 0) : 0
+  const formTotal = consultationCharge + treatmentCharge + admissionCharge
+  const formPaid = Math.max(Number(form.paid) || 0, 0)
+  const formBalance = Math.max(formTotal - formPaid, 0)
+
+  const openCreate = () => {
+    setForm({
+      ...emptyForm,
+      date: todayDisplayDate(),
+      billNo: `BILL-${1050 + bills.length}`,
+      mrn: `MRN-${24500 + bills.length + 1}`,
+    })
+    setFormError('')
+    setSelectedBill(null)
+    setShowCreate(true)
+  }
+
+  const submitNewBill = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!form.patient.trim() || !form.mrn.trim()) {
+      setFormError('Patient name and MRN are required.')
+      return
+    }
+    const amount = formTotal
+    if (amount <= 0) {
+      setFormError('Enter at least one charge amount.')
+      return
+    }
+    const paid = Math.min(formPaid, amount)
+    const status: BillStatus = paid === 0 ? 'Pending' : paid >= amount ? 'Paid' : 'Partial'
+    const items: TreatmentItem[] = []
+    if (consultationCharge > 0) {
+      items.push({
+        description: `Consultation${form.consultationDoctor ? ` · ${form.consultationDoctor.trim()}` : ''}`,
+        qty: 1,
+        amount: consultationCharge,
+      })
+    }
+    if (treatmentCharge > 0) {
+      items.push({
+        description: `Treatment${form.treatmentName ? ` · ${form.treatmentName.trim()}` : ''}`,
+        qty: 1,
+        amount: treatmentCharge,
+      })
+    }
+    if (admissionCharge > 0) {
+      items.push({
+        description: `Admission${form.admissionType ? ` · ${form.admissionType.trim()}` : ''}`,
+        qty: 1,
+        amount: admissionCharge,
+      })
+    }
+    const visitType = form.admissionRequired === 'Yes' ? 'Admission' : 'OP Consultation'
+    const serviceParts = [
+      form.consultationDepartment.trim(),
+      form.treatmentName.trim(),
+      form.admissionRequired === 'Yes' ? form.admissionType.trim() : '',
+    ].filter(Boolean)
+    const record: BillRecord = {
+      id: `b-${Date.now()}`,
+      billNo: form.billNo.trim() || `BILL-${1050 + bills.length}`,
+      date: form.date.trim() || todayDisplayDate(),
+      patient: form.patient.trim(),
+      mrn: form.mrn.trim(),
+      age: Number(form.age) || 0,
+      gender: form.gender,
+      phone: form.phone.trim(),
+      address: form.address.trim(),
+      department: form.consultationDepartment.trim(),
+      doctor: form.consultationDoctor.trim() || form.treatmentDoctor.trim(),
+      visitType,
+      diagnosis: form.treatmentName.trim(),
+      symptoms: form.consultationNotes.trim(),
+      treatment: form.treatmentDetails.trim(),
+      medicines: form.admissionNotes.trim(),
+      notes: [
+        `Consultation charge: ${formatINR(consultationCharge)}`,
+        `Treatment charge: ${formatINR(treatmentCharge)}`,
+        `Admission charge: ${formatINR(admissionCharge)}`,
+      ].join(' · '),
+      service: serviceParts.join(' + ') || visitType,
+      items,
+      amount,
+      paid,
+      mode: form.mode,
+      status,
+    }
+    setBills((current) => [record, ...current])
+    setShowCreate(false)
+    setFormError('')
+    setSelectedBill(record)
   }
 
   return (
@@ -336,6 +517,9 @@ export default function Billing({ onBack }: BillingProps) {
             <h2 className="bill-card-title">Billing details</h2>
             <p className="bill-card-sub">Patient billing records for the front desk.</p>
           </div>
+          <button type="button" className="bill-create-btn" onClick={openCreate}>
+            Create New
+          </button>
         </div>
 
         <div className="bill-toolbar">
@@ -440,6 +624,361 @@ export default function Billing({ onBack }: BillingProps) {
           </table>
         </div>
       </section>
+
+      {showCreate && (
+        <div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Create new bill">
+          <div className="bill-modal">
+            <div className="bill-modal-top">
+              <div>
+                <p className="bill-eyebrow">NEW BILL</p>
+                <h2 className="bill-modal-title">Create New Bill</h2>
+                <p className="bill-modal-sub">Enter consultation, treatment and admission details with charges.</p>
+              </div>
+              <button
+                type="button"
+                className="bill-close"
+                onClick={() => setShowCreate(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={submitNewBill}>
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Bill Details</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field">
+                    Bill No.
+                    <input
+                      value={form.billNo}
+                      onChange={(event) => setFormField('billNo', event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Date
+                    <input
+                      value={form.date}
+                      onChange={(event) => setFormField('date', event.target.value)}
+                      placeholder="e.g. 21 Apr 2026"
+                      required
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Patient Details</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field bill-field-wide">
+                    Patient Name
+                    <input
+                      value={form.patient}
+                      onChange={(event) => setFormField('patient', event.target.value)}
+                      placeholder="Enter full name"
+                      required
+                    />
+                  </label>
+                  <label className="bill-field">
+                    MRN
+                    <input
+                      value={form.mrn}
+                      onChange={(event) => setFormField('mrn', event.target.value)}
+                      placeholder="e.g. MRN-24508"
+                      required
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Age
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.age}
+                      onChange={(event) => setFormField('age', event.target.value)}
+                      placeholder="Years"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Gender
+                    <select
+                      value={form.gender}
+                      onChange={(event) =>
+                        setFormField('gender', event.target.value as BillRecord['gender'])
+                      }
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </label>
+                  <label className="bill-field">
+                    Phone
+                    <input
+                      value={form.phone}
+                      onChange={(event) => setFormField('phone', event.target.value)}
+                      placeholder="e.g. +91 98765 43210"
+                    />
+                  </label>
+                  <label className="bill-field bill-field-wide">
+                    Address
+                    <input
+                      value={form.address}
+                      onChange={(event) => setFormField('address', event.target.value)}
+                      placeholder="Enter address"
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Consultation Details</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field">
+                    Consulting Doctor
+                    <input
+                      value={form.consultationDoctor}
+                      onChange={(event) => setFormField('consultationDoctor', event.target.value)}
+                      placeholder="e.g. Dr. Nair"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Department
+                    <input
+                      value={form.consultationDepartment}
+                      onChange={(event) => setFormField('consultationDepartment', event.target.value)}
+                      placeholder="e.g. General Medicine"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Consultation Date
+                    <input
+                      value={form.consultationDate}
+                      onChange={(event) => setFormField('consultationDate', event.target.value)}
+                      placeholder="e.g. 21 Apr 2026"
+                    />
+                  </label>
+                  <label className="bill-field bill-field-wide">
+                    Consultation Notes / Symptoms
+                    <textarea
+                      rows={2}
+                      value={form.consultationNotes}
+                      onChange={(event) => setFormField('consultationNotes', event.target.value)}
+                      placeholder="Describe symptoms and consultation findings"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Consultation Amount
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.consultationCharge}
+                      onChange={(event) => setFormField('consultationCharge', event.target.value)}
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Treatment Details</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field">
+                    Treatment / Procedure
+                    <input
+                      value={form.treatmentName}
+                      onChange={(event) => setFormField('treatmentName', event.target.value)}
+                      placeholder="e.g. Wound dressing, ECG, Lab tests"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Treatment Date
+                    <input
+                      value={form.treatmentDate}
+                      onChange={(event) => setFormField('treatmentDate', event.target.value)}
+                      placeholder="e.g. 21 Apr 2026"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Treating Doctor
+                    <input
+                      value={form.treatmentDoctor}
+                      onChange={(event) => setFormField('treatmentDoctor', event.target.value)}
+                      placeholder="e.g. Dr. Shah"
+                    />
+                  </label>
+                  <label className="bill-field bill-field-wide">
+                    Treatment Details / Medicines
+                    <textarea
+                      rows={2}
+                      value={form.treatmentDetails}
+                      onChange={(event) => setFormField('treatmentDetails', event.target.value)}
+                      placeholder="Describe procedure, treatment given and medicines prescribed"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Treatment Amount
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.treatmentCharge}
+                      onChange={(event) => setFormField('treatmentCharge', event.target.value)}
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Admission Details</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field">
+                    Admission Required
+                    <select
+                      value={form.admissionRequired}
+                      onChange={(event) =>
+                        setFormField('admissionRequired', event.target.value as FormState['admissionRequired'])
+                      }
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
+                  </label>
+                  {form.admissionRequired === 'Yes' && (
+                    <>
+                      <label className="bill-field">
+                        Admission Type
+                        <input
+                          value={form.admissionType}
+                          onChange={(event) => setFormField('admissionType', event.target.value)}
+                          placeholder="e.g. IPD / Day care / Observation"
+                        />
+                      </label>
+                      <label className="bill-field">
+                        Room Type
+                        <input
+                          value={form.roomType}
+                          onChange={(event) => setFormField('roomType', event.target.value)}
+                          placeholder="e.g. General ward / Private room"
+                        />
+                      </label>
+                      <label className="bill-field">
+                        Admission Date
+                        <input
+                          value={form.admissionDate}
+                          onChange={(event) => setFormField('admissionDate', event.target.value)}
+                          placeholder="e.g. 21 Apr 2026"
+                        />
+                      </label>
+                      <label className="bill-field">
+                        Discharge Date
+                        <input
+                          value={form.dischargeDate}
+                          onChange={(event) => setFormField('dischargeDate', event.target.value)}
+                          placeholder="e.g. 23 Apr 2026"
+                        />
+                      </label>
+                      <label className="bill-field">
+                        Number of Days
+                        <input
+                          type="number"
+                          min="0"
+                          value={form.admissionDays}
+                          onChange={(event) => setFormField('admissionDays', event.target.value)}
+                        />
+                      </label>
+                      <label className="bill-field bill-field-wide">
+                        Admission Notes
+                        <textarea
+                          rows={2}
+                          value={form.admissionNotes}
+                          onChange={(event) => setFormField('admissionNotes', event.target.value)}
+                          placeholder="Ward, room, nursing care or other admission notes"
+                        />
+                      </label>
+                    </>
+                  )}
+                  <label className="bill-field">
+                    Admission Amount
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={form.admissionRequired === 'No'}
+                      value={form.admissionCharge}
+                      onChange={(event) => setFormField('admissionCharge', event.target.value)}
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="bill-detail-section">
+                <h3 className="bill-section-title">Amount To Pay</h3>
+                <div className="bill-form-grid">
+                  <label className="bill-field">
+                    Amount Paid Now
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.paid}
+                      onChange={(event) => setFormField('paid', event.target.value)}
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Payment Mode
+                    <select
+                      value={form.mode}
+                      onChange={(event) =>
+                        setFormField('mode', event.target.value as BillRecord['mode'])
+                      }
+                    >
+                      <option value="Cash">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="Card">Card</option>
+                      <option value="Insurance">Insurance</option>
+                      <option value="-">-</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="bill-form-totals">
+                  <div>
+                    Consultation: <strong>{formatINR(consultationCharge)}</strong>
+                  </div>
+                  <div>
+                    Treatment: <strong>{formatINR(treatmentCharge)}</strong>
+                  </div>
+                  <div>
+                    Admission: <strong>{formatINR(admissionCharge)}</strong>
+                  </div>
+                  <div>
+                    Paid: <strong>{formatINR(formPaid)}</strong>
+                  </div>
+                </div>
+                <div className="bill-final-total">
+                  <span>Amount to pay</span>
+                  <strong>{formatINR(formBalance)}</strong>
+                </div>
+                <div className="bill-final-total bill-final-grand">
+                  <span>Final amount</span>
+                  <strong>{formatINR(formTotal)}</strong>
+                </div>
+              </section>
+
+              {formError && <div className="bill-form-error">{formError}</div>}
+
+              <div className="bill-modal-actions">
+                <button type="submit" className="bill-print-btn">
+                  Create Bill
+                </button>
+                <button
+                  type="button"
+                  className="bill-back"
+                  onClick={() => setShowCreate(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {selectedBill && (
         <div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Bill details">
@@ -1019,6 +1558,164 @@ const styles = `
 .bill-print-btn:hover {
   background: #115e59;
 }
+.bill-create-btn {
+  border: 1px solid #0f766e;
+  background: #0f766e;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bill-create-btn:hover {
+  background: #115e59;
+}
+.bill-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.bill-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.bill-field-wide {
+  grid-column: 1 / -1;
+}
+.bill-field-small {
+  max-width: 130px;
+}
+.bill-field input,
+.bill-field select,
+.bill-field textarea {
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f172a;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+.bill-field input:focus,
+.bill-field select:focus,
+.bill-field textarea:focus {
+  outline: 2px solid #99f6e4;
+  border-color: #14b8a6;
+}
+.bill-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.bill-items-head .bill-section-title {
+  margin-bottom: 0;
+}
+.bill-add-item {
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.bill-add-item:hover {
+  background: #ccfbf1;
+}
+.bill-form-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bill-form-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 130px 36px;
+  gap: 10px;
+  align-items: end;
+}
+.bill-remove-item {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #b91c1c;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.bill-remove-item:hover {
+  background: #fef2f2;
+}
+.bill-form-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 13px;
+  color: #475569;
+}
+.bill-form-totals strong {
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.bill-final-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+  color: #475569;
+}
+.bill-final-total strong {
+  color: #0f172a;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.bill-final-grand {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+  font-weight: 700;
+}
+.bill-final-grand strong {
+  color: #fff;
+  font-size: 22px;
+}
+.bill-form-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
 @media (max-width: 800px) {
   .bill-detail-grid {
     grid-template-columns: 1fr;
@@ -1029,6 +1726,15 @@ const styles = `
   }
   .bill-detail-label {
     flex: none;
+  }
+  .bill-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bill-form-item {
+    grid-template-columns: minmax(0, 1fr) 110px 110px 36px;
+  }
+  .bill-field-small {
+    max-width: none;
   }
 }
 @media (max-width: 520px) {
