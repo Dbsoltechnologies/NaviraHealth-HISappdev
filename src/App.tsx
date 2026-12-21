@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import FrontDeskDashboard, { type Appointment } from './pages/frontdesk-dashboard'
 import BookAppointment, { type BookedAppointmentPayload } from './forms/newappoinment'
-import NewPatient from './pages/newpatient'
+import NewPatient from './forms/newpatient'
 import AppointmentPage from './pages/Appointment'
+import PatientsPage from './pages/patients'
+import DoctorsPage from './pages/doctors'
 import OpVisit from './pages/opvisit'
 import Billing from './pages/billing'
 
-type Screen = 'frontdesk' | 'book-appointment' | 'new-patient' | 'op-visit' | 'view-appointments' | 'billing'
+type Screen =
+  | 'frontdesk'
+  | 'patients'
+  | 'doctors'
+  | 'book-appointment'
+  | 'new-patient'
+  | 'op-visit'
+  | 'view-appointments'
+  | 'billing'
 
 function App() {
   const [screen, setScreen] = useState<Screen>('frontdesk')
@@ -16,6 +26,22 @@ function App() {
     const { date: _date, ...appt } = appointment
     setBookedAppointments((prev) => [appt, ...prev])
     setScreen('frontdesk')
+  }
+
+  if (screen === 'patients') {
+    return (
+      <main>
+        <PatientsPage onBack={() => setScreen('frontdesk')} />
+      </main>
+    )
+  }
+
+  if (screen === 'doctors') {
+    return (
+      <main>
+        <DoctorsPage onBack={() => setScreen('frontdesk')} />
+      </main>
+    )
   }
 
   if (screen === 'book-appointment') {
@@ -69,6 +95,8 @@ function App() {
         onOpVisit={() => setScreen('op-visit')}
         onViewAppointments={() => setScreen('view-appointments')}
         onBilling={() => setScreen('billing')}
+        onPatients={() => setScreen('patients')}
+        onDoctors={() => setScreen('doctors')}
         bookedAppointments={bookedAppointments}
       />
     </main>

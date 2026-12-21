@@ -32,6 +32,11 @@ interface BillRecord {
   medicines: string
   notes: string
   service: string
+  consultationCharge: number
+  admissionDays: number
+  admissionCharge: number
+  fromDate?: string
+  toDate?: string
   items: TreatmentItem[]
   amount: number
   paid: number
@@ -39,7 +44,44 @@ interface BillRecord {
   status: BillStatus
 }
 
-const initialBills: BillRecord[] = [
+const CONSULTATION_FEE = 1500
+const ADMISSION_FEE_PER_DAY = 1000
+
+type SeedBill = Omit<BillRecord, 'consultationCharge' | 'admissionDays' | 'admissionCharge'> & {
+  admissionDays?: number
+}
+
+function formatINR(value: number): string {
+  return `₹${value.toLocaleString('en-IN')}`
+}
+
+function formatSeedBill(seed: SeedBill): BillRecord {
+  const admissionDays = seed.admissionDays ?? 0
+  return {
+    ...seed,
+    consultationCharge: CONSULTATION_FEE,
+    admissionDays,
+    admissionCharge: admissionDays * ADMISSION_FEE_PER_DAY,
+    items: [
+      { description: 'Consultation', qty: 1, amount: CONSULTATION_FEE },
+      ...(admissionDays > 0
+        ? [
+            {
+              description: `Admission (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
+              qty: 1,
+              amount: admissionDays * ADMISSION_FEE_PER_DAY,
+            },
+          ]
+        : []),
+      ...seed.items.filter(
+        (item) =>
+          !/consult/i.test(item.description) && !/admission/i.test(item.description),
+      ),
+    ],
+  }
+}
+
+const seedBills: SeedBill[] = [
   {
     id: 'b-1',
     billNo: 'BILL-1042',
@@ -60,12 +102,10 @@ const initialBills: BillRecord[] = [
     notes: 'Review after 5 days if symptoms persist. No known drug allergies.',
     service: 'OP Consultation',
     items: [
-      { description: 'Doctor consultation', qty: 1, amount: 500 },
-      { description: 'Registration fee', qty: 1, amount: 100 },
-      { description: 'Vitals & nursing charges', qty: 1, amount: 200 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
     ],
-    amount: 800,
-    paid: 800,
+    amount: 1500,
+    paid: 1500,
     mode: 'UPI',
     status: 'Paid',
   },
@@ -89,10 +129,9 @@ const initialBills: BillRecord[] = [
     notes: 'Follow-up with echo report. Advised to avoid strenuous activity until review.',
     service: 'ECG + Consultation',
     items: [
-      { description: 'Cardiologist consultation', qty: 1, amount: 1000 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
       { description: 'ECG', qty: 1, amount: 800 },
       { description: 'Blood pressure monitoring', qty: 1, amount: 200 },
-      { description: 'Registration fee', qty: 1, amount: 500 },
     ],
     amount: 2500,
     paid: 0,
@@ -119,10 +158,8 @@ const initialBills: BillRecord[] = [
     notes: 'Avoid weight bearing for 3 days. Physiotherapy review if pain persists after 1 week.',
     service: 'X-Ray + Consultation',
     items: [
-      { description: 'Orthopaedic consultation', qty: 1, amount: 800 },
-      { description: 'X-Ray ankle (AP/Lateral)', qty: 1, amount: 1800 },
-      { description: 'Crepe bandage & dressing', qty: 1, amount: 400 },
-      { description: 'Registration fee', qty: 1, amount: 200 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
+      { description: 'X-Ray ankle (AP/Lateral)', qty: 1, amount: 1700 },
     ],
     amount: 3200,
     paid: 2000,
@@ -149,11 +186,10 @@ const initialBills: BillRecord[] = [
     notes: 'Review if rash spreads or worsens. Patch test advised if recurrent.',
     service: 'OP Consultation',
     items: [
-      { description: 'Dermatologist consultation', qty: 1, amount: 600 },
-      { description: 'Registration fee', qty: 1, amount: 100 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
     ],
-    amount: 700,
-    paid: 700,
+    amount: 1500,
+    paid: 1500,
     mode: 'Card',
     status: 'Paid',
   },
@@ -177,15 +213,17 @@ const initialBills: BillRecord[] = [
     notes: 'Insurance pre-authorisation pending. Review with lab reports in 3 days.',
     service: 'Lab Tests',
     items: [
-      { description: 'Cardiologist consultation', qty: 1, amount: 1000 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
       { description: 'Lipid profile', qty: 1, amount: 900 },
       { description: 'Fasting blood sugar', qty: 1, amount: 150 },
       { description: 'HbA1c', qty: 1, amount: 850 },
       { description: 'Serum creatinine', qty: 1, amount: 300 },
       { description: 'Sample collection charges', qty: 1, amount: 300 },
-      { description: 'Registration fee', qty: 1, amount: 1000 },
     ],
-    amount: 4500,
+    fromDate: '2026-04-21',
+    toDate: '2026-04-22',
+    admissionDays: 2,
+    amount: 6500,
     paid: 0,
     mode: 'Insurance',
     status: 'Pending',
@@ -210,11 +248,10 @@ const initialBills: BillRecord[] = [
     notes: 'Drink warm fluids. Review if fever persists beyond 3 days.',
     service: 'OP Consultation',
     items: [
-      { description: 'ENT consultation', qty: 1, amount: 500 },
-      { description: 'Registration fee', qty: 1, amount: 100 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
     ],
-    amount: 600,
-    paid: 600,
+    amount: 1500,
+    paid: 1500,
     mode: 'Cash',
     status: 'Paid',
   },
@@ -238,11 +275,8 @@ const initialBills: BillRecord[] = [
     notes: 'Next dressing change after 2 days. Watch for signs of infection (redness, discharge, fever).',
     service: 'Dressing + Medication',
     items: [
-      { description: 'Doctor consultation', qty: 1, amount: 500 },
-      { description: 'Wound dressing', qty: 1, amount: 600 },
-      { description: 'Tetanus toxoid injection', qty: 1, amount: 250 },
-      { description: 'Dressing materials', qty: 1, amount: 350 },
-      { description: 'Registration fee', qty: 1, amount: 150 },
+      { description: 'Consultation', qty: 1, amount: 1500 },
+      { description: 'Wound dressing', qty: 1, amount: 350 },
     ],
     amount: 1850,
     paid: 1000,
@@ -251,16 +285,14 @@ const initialBills: BillRecord[] = [
   },
 ]
 
+const initialBills: BillRecord[] = seedBills.map(formatSeedBill)
+
 const filters: BillFilter[] = ['All', 'Paid', 'Pending', 'Partial']
 
 const statusClass: Record<BillStatus, string> = {
   Paid: 'bill-chip bill-chip-paid',
   Pending: 'bill-chip bill-chip-pending',
   Partial: 'bill-chip bill-chip-partial',
-}
-
-function formatINR(value: number): string {
-  return `₹${value.toLocaleString('en-IN')}`
 }
 
 interface FormState {
@@ -276,20 +308,16 @@ interface FormState {
   consultationDepartment: string
   consultationDate: string
   consultationNotes: string
-  consultationCharge: string
   treatmentName: string
   treatmentDate: string
   treatmentDetails: string
   treatmentDoctor: string
   treatmentCharge: string
-  admissionRequired: 'No' | 'Yes'
   admissionType: string
   roomType: string
-  admissionDate: string
-  dischargeDate: string
-  admissionDays: string
+  fromDate: string
+  toDate: string
   admissionNotes: string
-  admissionCharge: string
   paid: string
   mode: BillRecord['mode']
   status: BillStatus
@@ -308,20 +336,16 @@ const emptyForm: FormState = {
   consultationDepartment: '',
   consultationDate: '',
   consultationNotes: '',
-  consultationCharge: '0',
   treatmentName: '',
   treatmentDate: '',
   treatmentDetails: '',
   treatmentDoctor: '',
   treatmentCharge: '0',
-  admissionRequired: 'No',
   admissionType: '',
   roomType: '',
-  admissionDate: '',
-  dischargeDate: '',
-  admissionDays: '',
+  fromDate: '',
+  toDate: '',
   admissionNotes: '',
-  admissionCharge: '0',
   paid: '0',
   mode: 'Cash',
   status: 'Pending',
@@ -333,6 +357,15 @@ function todayDisplayDate(): string {
     month: 'short',
     year: 'numeric',
   })
+}
+
+function daysBetweenDates(fromDate: string, toDate: string): number {
+  if (!fromDate || !toDate) return 0
+  const from = new Date(fromDate)
+  const to = new Date(toDate)
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 0
+  const diff = Math.ceil((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000)) + 1
+  return diff > 0 ? diff : 0
 }
 
 export default function Billing({ onBack }: BillingProps) {
@@ -375,10 +408,11 @@ export default function Billing({ onBack }: BillingProps) {
     setForm((current) => ({ ...current, [key]: value }))
   }
 
-  const consultationCharge = Math.max(Number(form.consultationCharge) || 0, 0)
+  const consultationCharge = CONSULTATION_FEE
   const treatmentCharge = Math.max(Number(form.treatmentCharge) || 0, 0)
-  const admissionCharge =
-    form.admissionRequired === 'Yes' ? Math.max(Number(form.admissionCharge) || 0, 0) : 0
+  const hasAdmissionDates = Boolean(form.fromDate || form.toDate)
+  const admissionDays = hasAdmissionDates ? daysBetweenDates(form.fromDate, form.toDate) : 0
+  const admissionCharge = admissionDays * ADMISSION_FEE_PER_DAY
   const formTotal = consultationCharge + treatmentCharge + admissionCharge
   const formPaid = Math.max(Number(form.paid) || 0, 0)
   const formBalance = Math.max(formTotal - formPaid, 0)
@@ -401,11 +435,15 @@ export default function Billing({ onBack }: BillingProps) {
       setFormError('Patient name and MRN are required.')
       return
     }
-    const amount = formTotal
-    if (amount <= 0) {
-      setFormError('Enter at least one charge amount.')
+    if (hasAdmissionDates && (!form.fromDate || !form.toDate)) {
+      setFormError('Select both admission from date and to date.')
       return
     }
+    if (hasAdmissionDates && admissionDays === 0) {
+      setFormError('Admission to date must be on or after from date.')
+      return
+    }
+    const amount = formTotal
     const paid = Math.min(formPaid, amount)
     const status: BillStatus = paid === 0 ? 'Pending' : paid >= amount ? 'Paid' : 'Partial'
     const items: TreatmentItem[] = []
@@ -425,16 +463,16 @@ export default function Billing({ onBack }: BillingProps) {
     }
     if (admissionCharge > 0) {
       items.push({
-        description: `Admission${form.admissionType ? ` · ${form.admissionType.trim()}` : ''}`,
+        description: `Admission${form.admissionType ? ` · ${form.admissionType.trim()}` : ''} (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
         qty: 1,
         amount: admissionCharge,
       })
     }
-    const visitType = form.admissionRequired === 'Yes' ? 'Admission' : 'OP Consultation'
+    const visitType = admissionDays > 0 ? 'Admission' : 'OP Consultation'
     const serviceParts = [
       form.consultationDepartment.trim(),
       form.treatmentName.trim(),
-      form.admissionRequired === 'Yes' ? form.admissionType.trim() : '',
+      admissionDays > 0 ? form.admissionType.trim() : '',
     ].filter(Boolean)
     const record: BillRecord = {
       id: `b-${Date.now()}`,
@@ -456,9 +494,14 @@ export default function Billing({ onBack }: BillingProps) {
       notes: [
         `Consultation charge: ${formatINR(consultationCharge)}`,
         `Treatment charge: ${formatINR(treatmentCharge)}`,
-        `Admission charge: ${formatINR(admissionCharge)}`,
+        `Admission: ${formatINR(ADMISSION_FEE_PER_DAY)}/day × ${admissionDays} day${admissionDays === 1 ? '' : 's'} (${form.fromDate || '-'} to ${form.toDate || '-'}) = ${formatINR(admissionCharge)}`,
       ].join(' · '),
       service: serviceParts.join(' + ') || visitType,
+      consultationCharge,
+      admissionDays,
+      admissionCharge,
+      fromDate: admissionDays > 0 ? form.fromDate : undefined,
+      toDate: admissionDays > 0 ? form.toDate : undefined,
       items,
       amount,
       paid,
@@ -768,13 +811,8 @@ export default function Billing({ onBack }: BillingProps) {
                     />
                   </label>
                   <label className="bill-field">
-                    Consultation Amount
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.consultationCharge}
-                      onChange={(event) => setFormField('consultationCharge', event.target.value)}
-                    />
+                    Consultation Amount (Fixed)
+                    <input type="text" value={formatINR(CONSULTATION_FEE)} readOnly />
                   </label>
                 </div>
               </section>
@@ -829,81 +867,57 @@ export default function Billing({ onBack }: BillingProps) {
 
               <section className="bill-detail-section">
                 <h3 className="bill-section-title">Admission Details</h3>
+                <p className="bill-card-sub">
+                  {formatINR(ADMISSION_FEE_PER_DAY)} per day. Enter from/to dates to add admission charges automatically.
+                </p>
                 <div className="bill-form-grid">
                   <label className="bill-field">
-                    Admission Required
-                    <select
-                      value={form.admissionRequired}
-                      onChange={(event) =>
-                        setFormField('admissionRequired', event.target.value as FormState['admissionRequired'])
-                      }
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
-                  </label>
-                  {form.admissionRequired === 'Yes' && (
-                    <>
-                      <label className="bill-field">
-                        Admission Type
-                        <input
-                          value={form.admissionType}
-                          onChange={(event) => setFormField('admissionType', event.target.value)}
-                          placeholder="e.g. IPD / Day care / Observation"
-                        />
-                      </label>
-                      <label className="bill-field">
-                        Room Type
-                        <input
-                          value={form.roomType}
-                          onChange={(event) => setFormField('roomType', event.target.value)}
-                          placeholder="e.g. General ward / Private room"
-                        />
-                      </label>
-                      <label className="bill-field">
-                        Admission Date
-                        <input
-                          value={form.admissionDate}
-                          onChange={(event) => setFormField('admissionDate', event.target.value)}
-                          placeholder="e.g. 21 Apr 2026"
-                        />
-                      </label>
-                      <label className="bill-field">
-                        Discharge Date
-                        <input
-                          value={form.dischargeDate}
-                          onChange={(event) => setFormField('dischargeDate', event.target.value)}
-                          placeholder="e.g. 23 Apr 2026"
-                        />
-                      </label>
-                      <label className="bill-field">
-                        Number of Days
-                        <input
-                          type="number"
-                          min="0"
-                          value={form.admissionDays}
-                          onChange={(event) => setFormField('admissionDays', event.target.value)}
-                        />
-                      </label>
-                      <label className="bill-field bill-field-wide">
-                        Admission Notes
-                        <textarea
-                          rows={2}
-                          value={form.admissionNotes}
-                          onChange={(event) => setFormField('admissionNotes', event.target.value)}
-                          placeholder="Ward, room, nursing care or other admission notes"
-                        />
-                      </label>
-                    </>
-                  )}
-                  <label className="bill-field">
-                    Admission Amount
+                    From Date
                     <input
-                      type="number"
-                      min="0"
-                      disabled={form.admissionRequired === 'No'}
-                      value={form.admissionCharge}
-                      onChange={(event) => setFormField('admissionCharge', event.target.value)}
+                      type="date"
+                      value={form.fromDate}
+                      onChange={(event) => setFormField('fromDate', event.target.value)}
+                    />
+                  </label>
+                  <label className="bill-field">
+                    To Date
+                    <input
+                      type="date"
+                      value={form.toDate}
+                      onChange={(event) => setFormField('toDate', event.target.value)}
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Number of Days
+                    <input type="text" value={admissionDays || ''} readOnly placeholder="Auto" />
+                  </label>
+                  <label className="bill-field">
+                    Admission Amount ({formatINR(ADMISSION_FEE_PER_DAY)} per day)
+                    <input type="text" readOnly value={formatINR(admissionCharge)} />
+                  </label>
+                  <label className="bill-field">
+                    Admission Type
+                    <input
+                      value={form.admissionType}
+                      onChange={(event) => setFormField('admissionType', event.target.value)}
+                      placeholder="e.g. IPD / Day care / Observation"
+                    />
+                  </label>
+                  <label className="bill-field">
+                    Room Type
+                    <input
+                      value={form.roomType}
+                      onChange={(event) => setFormField('roomType', event.target.value)}
+                      placeholder="e.g. General ward / Private room"
+                    />
+                  </label>
+                  <label className="bill-field bill-field-wide">
+                    Admission Notes
+                    <textarea
+                      rows={2}
+                      value={form.admissionNotes}
+                      onChange={(event) => setFormField('admissionNotes', event.target.value)}
+                      placeholder="Ward, room, nursing care or other admission notes"
                     />
                   </label>
                 </div>
@@ -945,7 +959,8 @@ export default function Billing({ onBack }: BillingProps) {
                     Treatment: <strong>{formatINR(treatmentCharge)}</strong>
                   </div>
                   <div>
-                    Admission: <strong>{formatINR(admissionCharge)}</strong>
+                    Admission ({admissionDays} day{admissionDays === 1 ? '' : 's'}):{' '}
+                    <strong>{formatINR(admissionCharge)}</strong>
                   </div>
                   <div>
                     Paid: <strong>{formatINR(formPaid)}</strong>
@@ -1055,6 +1070,18 @@ export default function Billing({ onBack }: BillingProps) {
                   <div className="bill-detail-row">
                     <span className="bill-detail-label">Payment Mode</span>
                     <span className="bill-detail-value">{selectedBill.mode}</span>
+                  </div>
+                  <div className="bill-detail-row">
+                    <span className="bill-detail-label">Consultation Fee</span>
+                    <span className="bill-detail-value">{formatINR(selectedBill.consultationCharge)}</span>
+                  </div>
+                  <div className="bill-detail-row">
+                    <span className="bill-detail-label">Admission</span>
+                    <span className="bill-detail-value">
+                      {selectedBill.admissionDays > 0
+                        ? `${selectedBill.admissionDays} day${selectedBill.admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)}${selectedBill.fromDate || selectedBill.toDate ? ` (${selectedBill.fromDate || '-'} to ${selectedBill.toDate || '-'})` : ''} = ${formatINR(selectedBill.admissionCharge)}`
+                        : 'No admission'}
+                    </span>
                   </div>
                 </div>
               </section>

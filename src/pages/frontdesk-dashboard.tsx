@@ -201,10 +201,28 @@ type IconName =
   | 'emergency'
   | 'discharge'
   | 'visitor'
+  | 'patients'
+  | 'doctors'
   | 'search'
   | 'list'
 
 const iconPaths: Record<IconName, ReactNode> = {
+  patients: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  doctors: (
+    <>
+      <path d="M6 3v6a5 5 0 0 0 10 0V3" />
+      <path d="M4 3h4M16 3h4" />
+      <path d="M11 14v2a5 5 0 0 0 10 0v-1" />
+      <circle cx="21" cy="13" r="2" />
+    </>
+  ),
   register: (
     <>
       <circle cx="9" cy="7" r="4" />
@@ -304,7 +322,14 @@ const statusClass: Record<QueueStatus, string> = {
 
 const queueFilters: QueueFilter[] = ['All', 'Waiting', 'In Consultation', 'Completed']
 
-type MenuKey = 'new-patient' | 'book-appointment' | 'op-visit' | 'billing' | 'view-appointments'
+type MenuKey =
+  | 'patients'
+  | 'doctors'
+  | 'new-patient'
+  | 'book-appointment'
+  | 'op-visit'
+  | 'billing'
+  | 'view-appointments'
 
 interface MenuItem {
   key: MenuKey
@@ -313,6 +338,8 @@ interface MenuItem {
 }
 
 const menuItems: MenuItem[] = [
+  { key: 'patients', label: 'Patients', icon: 'patients' },
+  { key: 'doctors', label: 'Doctors', icon: 'doctors' },
   { key: 'new-patient', label: 'New Patient', icon: 'register' },
   { key: 'book-appointment', label: 'Book Appointment', icon: 'calendar' },
 
@@ -326,10 +353,21 @@ interface FrontDeskDashboardProps {
   onOpVisit?: () => void
   onViewAppointments?: () => void
   onBilling?: () => void
+  onPatients?: () => void
+  onDoctors?: () => void
   bookedAppointments?: Appointment[]
 }
 
-export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, onOpVisit, onViewAppointments, onBilling, bookedAppointments = [] }: FrontDeskDashboardProps) {
+export default function FrontDeskDashboard({
+  onBookAppointment,
+  onNewPatient,
+  onOpVisit,
+  onViewAppointments,
+  onBilling,
+  onPatients,
+  onDoctors,
+  bookedAppointments = [],
+}: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
   const [appointments, setAppointments] = useState<Appointment[]>(() => [
     ...bookedAppointments,
@@ -440,6 +478,22 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, on
 
   const handleMenuClick = (key: MenuKey) => {
     setActiveMenu(key)
+    if (key === 'patients') {
+      if (onPatients) {
+        onPatients()
+        return
+      }
+      setNotice('The patient directory is not connected to this page yet.')
+      return
+    }
+    if (key === 'doctors') {
+      if (onDoctors) {
+        onDoctors()
+        return
+      }
+      setNotice('The doctor directory is not connected to this page yet.')
+      return
+    }
     if (key === 'new-patient') {
       if (onNewPatient) {
         onNewPatient()
