@@ -325,10 +325,11 @@ interface FrontDeskDashboardProps {
   onNewPatient?: () => void
   onOpVisit?: () => void
   onViewAppointments?: () => void
+  onBilling?: () => void
   bookedAppointments?: Appointment[]
 }
 
-export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, onOpVisit, onViewAppointments, bookedAppointments = [] }: FrontDeskDashboardProps) {
+export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, onOpVisit, onViewAppointments, onBilling, bookedAppointments = [] }: FrontDeskDashboardProps) {
   const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
   const [appointments, setAppointments] = useState<Appointment[]>(() => [
     ...bookedAppointments,
@@ -466,6 +467,10 @@ export default function FrontDeskDashboard({ onBookAppointment, onNewPatient, on
       return
     }
     if (key === 'billing') {
+      if (onBilling) {
+        onBilling()
+        return
+      }
       setNotice('The billing counter is not connected to this page yet.')
       return
     }

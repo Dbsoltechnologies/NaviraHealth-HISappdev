@@ -4,8 +4,9 @@ import BookAppointment, { type BookedAppointmentPayload } from './forms/newappoi
 import NewPatient from './pages/newpatient'
 import AppointmentPage from './pages/Appointment'
 import OpVisit from './pages/opvisit'
+import Billing from './pages/billing'
 
-type Screen = 'frontdesk' | 'book-appointment' | 'new-patient' | 'op-visit' | 'view-appointments'
+type Screen = 'frontdesk' | 'book-appointment' | 'new-patient' | 'op-visit' | 'view-appointments' | 'billing'
 
 function App() {
   const [screen, setScreen] = useState<Screen>('frontdesk')
@@ -52,6 +53,14 @@ function App() {
     )
   }
 
+  if (screen === 'billing') {
+    return (
+      <main>
+        <Billing onBack={() => setScreen('frontdesk')} />
+      </main>
+    )
+  }
+
   return (
     <main>
       <FrontDeskDashboard
@@ -59,6 +68,7 @@ function App() {
         onNewPatient={() => setScreen('new-patient')}
         onOpVisit={() => setScreen('op-visit')}
         onViewAppointments={() => setScreen('view-appointments')}
+        onBilling={() => setScreen('billing')}
         bookedAppointments={bookedAppointments}
       />
     </main>
