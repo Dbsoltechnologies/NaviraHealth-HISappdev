@@ -1,0 +1,155 @@
+.welcome-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at top left, rgba(47, 128, 237, 0.18), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.14), transparent 30%),
+    linear-gradient(135deg, #0f5f8f 0%, #1f7ea8 45%, #eaf6fb 45%, #f7fbfd 100%);
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+}
+
+.welcome-card {
+  width: min(100%, 560px);
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 40px 36px;
+  box-shadow: 0 24px 60px rgba(15, 42, 68, 0.16);
+  border: 1px solid rgba(26, 95, 122, 0.1);
+  text-align: center;
+}
+
+.welcome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+  text-align: left;
+}
+
+.welcome-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1f7ea8, #2fa4c7);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.welcome-brand-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #16324a;
+}
+
+.welcome-brand-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #5f7285;
+}
+
+.welcome-icon {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 20px;
+  border-radius: 24px;
+  background: #eaf6fb;
+  color: #1f7ea8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.welcome-eyebrow {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #2a9d6f;
+}
+
+.welcome-title {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.15;
+  color: #16324a;
+}
+
+.welcome-message {
+  margin: 16px auto 28px;
+  max-width: 420px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #5f7285;
+}
+
+.welcome-primary {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #1f7ea8, #2a93bf);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  box-shadow: 0 10px 24px rgba(31, 126, 168, 0.24);
+}
+
+.welcome-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+
+.welcome-primary:active {
+  transform: translateY(0);
+}
+
+.welcome-secondary {
+  margin-top: 16px;
+  border: none;
+  background: transparent;
+  color: #5f7285;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 4px;
+}
+
+.welcome-secondary:hover {
+  color: #16324a;
+}
+
+@media (max-width: 560px) {
+  .welcome-card {
+    padding: 32px 22px;
+    border-radius: 22px;
+  }
+
+  .welcome-title {
+    font-size: 30px;
+  }
+
+  .welcome-message {
+    font-size: 15px;
+  }
+}

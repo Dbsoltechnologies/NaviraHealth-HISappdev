@@ -1,123 +1,18 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
-type Department =
-  | 'General Medicine'
-  | 'Cardiology'
-  | 'Orthopaedics'
-  | 'Pediatrics'
-  | 'Dermatology'
-  | 'ENT'
+import type { Appointment, Department, QueuePatient, QueueStatus } from '../lib/frontdeskStore'
+import { departments, nextMrn } from '../lib/frontdeskStore'
+import SelectApplication from './Selectapplication'
 
-const departments: Department[] = [
-  'General Medicine',
-  'Cardiology',
-  'Orthopaedics',
-  'Pediatrics',
-  'Dermatology',
-  'ENT',
-]
-
-type QueueStatus = 'Waiting' | 'In Consultation' | 'Completed'
 type QueueFilter = 'All' | QueueStatus
 
-interface QueuePatient {
-  id: string
-  token: number
-  name: string
-  mrn: string
-  department: Department
-  status: QueueStatus
-  waitMins: number
-  phone?: string
-}
-
 const initialQueue: QueuePatient[] = [
-  {
-    id: 'p-24',
-    token: 24,
-    name: 'Aarav Sharma',
-    mrn: 'MRN-24502',
-    department: 'General Medicine',
-    status: 'In Consultation',
-    waitMins: 0,
-  },
-  {
-    id: 'p-25',
-    token: 25,
-    name: 'Meera Iyer',
-    mrn: 'MRN-24503',
-    department: 'Pediatrics',
-    status: 'Waiting',
-    waitMins: 12,
-  },
-  {
-    id: 'p-26',
-    token: 26,
-    name: 'Rohan Verma',
-    mrn: 'MRN-24504',
-    department: 'Orthopaedics',
-    status: 'Waiting',
-    waitMins: 8,
-  },
-  {
-    id: 'p-27',
-    token: 27,
-    name: 'Fatima Khan',
-    mrn: 'MRN-24505',
-    department: 'Dermatology',
-    status: 'Waiting',
-    waitMins: 5,
-  },
-  {
-    id: 'p-28',
-    token: 28,
-    name: 'Vikram Rao',
-    mrn: 'MRN-24506',
-    department: 'Cardiology',
-    status: 'Completed',
-    waitMins: 0,
-  },
-  {
-    id: 'p-29',
-    token: 29,
-    name: 'Sneha Patil',
-    mrn: 'MRN-24507',
-    department: 'ENT',
-    status: 'Waiting',
-    waitMins: 2,
-  },
-]
-
-export interface Appointment {
-  id: string
-  time: string
-  patient: string
-  mrn: string
-  doctor: string
-  department: string
-  status: 'Scheduled' | 'Checked In'
-}
-
-const initialAppointments: Appointment[] = [
-  {
-    id: 'a-1',
-    time: '09:30',
-    patient: 'Aarav Sharma',
-    mrn: 'MRN-24502',
-    doctor: 'Dr. Nair',
-    department: 'General Medicine',
-    status: 'Checked In',
-  },
-  {
-    id: 'a-2',
-    time: '10:00',
-    patient: 'Priya Menon',
-    mrn: 'MRN-24488',
-    doctor: 'Dr. Kapoor',
-    department: 'Cardiology',
-    status: 'Scheduled',
-  },
-  
+  { id: 'p-24', token: 24, name: 'Aarav Sharma', mrn: 'MRN-24502', department: 'General Medicine', status: 'In Consultation', waitMins: 0 },
+  { id: 'p-25', token: 25, name: 'Meera Iyer', mrn: 'MRN-24503', department: 'Pediatrics', status: 'Waiting', waitMins: 12 },
+  { id: 'p-26', token: 26, name: 'Rohan Verma', mrn: 'MRN-24504', department: 'Orthopaedics', status: 'Waiting', waitMins: 8 },
+  { id: 'p-27', token: 27, name: 'Fatima Khan', mrn: 'MRN-24505', department: 'Dermatology', status: 'Waiting', waitMins: 5 },
+  { id: 'p-28', token: 28, name: 'Vikram Rao', mrn: 'MRN-24506', department: 'Cardiology', status: 'Completed', waitMins: 0 },
+  { id: 'p-29', token: 29, name: 'Sneha Patil', mrn: 'MRN-24507', department: 'ENT', status: 'Waiting', waitMins: 2 },
 ]
 
 interface UpcomingAppointment {
@@ -356,6 +251,8 @@ interface FrontDeskDashboardProps {
   onPatients?: () => void
   onDoctors?: () => void
   bookedAppointments?: Appointment[]
+  queue?: QueuePatient[]
+  onRegisterPatient?: (patient: { name: string; phone: string; department: Department; visitType?: string }) => { mrn: string; token: number } | void
 }
 
 export default function FrontDeskDashboard({
@@ -367,18 +264,19 @@ export default function FrontDeskDashboard({
   onPatients,
   onDoctors,
   bookedAppointments = [],
+  queue: queueProp,
+  onRegisterPatient,
 }: FrontDeskDashboardProps) {
-  const [queue, setQueue] = useState<QueuePatient[]>(initialQueue)
-  const [appointments, setAppointments] = useState<Appointment[]>(() => [
-    ...bookedAppointments,
-    ...initialAppointments,
-  ])
+  const [localQueue, setLocalQueue] = useState<QueuePatient[]>(initialQueue)
+  const queue = queueProp ?? localQueue
+  const [appointments, setAppointments] = useState<Appointment[]>(() => [...bookedAppointments])
   const [registeredToday, setRegisteredToday] = useState(42)
   const [filter, setFilter] = useState<QueueFilter>('All')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [showRegister, setShowRegister] = useState(false)
   const [showWalkIn, setShowWalkIn] = useState(false)
+  const [showApplicationSelector, setShowApplicationSelector] = useState(false)
   const [walkInName, setWalkInName] = useState('')
   const [walkInDept, setWalkInDept] = useState<Department>('General Medicine')
   const [formName, setFormName] = useState('')
@@ -388,17 +286,18 @@ export default function FrontDeskDashboard({
   const searchRef = useRef<HTMLInputElement>(null)
   const appointmentsRef = useRef<HTMLDivElement>(null)
 
-  const nextToken = queue.reduce((max, patient) => Math.max(max, patient.token), 0) + 1
-  const waitingCount = queue.filter((patient) => patient.status === 'Waiting').length
+  const nextToken = queue.reduce((max: number, patient: QueuePatient) => Math.max(max, patient.token), 0) + 1
+  const waitingCount = queue.filter((patient: QueuePatient) => patient.status === 'Waiting').length
   const longestWait = queue.reduce(
     (max, patient) => (patient.status === 'Waiting' ? Math.max(max, patient.waitMins) : max),
     0,
   )
-  const scheduledCount = appointments.filter((appointment) => appointment.status === 'Scheduled').length
+  const displayAppointments = bookedAppointments.length > 0 ? bookedAppointments : appointments
+  const scheduledCount = displayAppointments.filter((appointment) => appointment.status === 'Scheduled').length
 
   const filteredQueue = useMemo(() => {
     const search = query.trim().toLowerCase()
-    return queue.filter((patient) => {
+    return queue.filter((patient: QueuePatient) => {
       const matchesTab = filter === 'All' || patient.status === filter
       const matchesSearch =
         search === '' ||
@@ -415,7 +314,7 @@ export default function FrontDeskDashboard({
       setNotice('No patients are waiting in the queue right now.')
       return
     }
-    setQueue((current) =>
+    setLocalQueue((current: QueuePatient[]) =>
       current.map((patient) =>
         patient.id === next.id ? { ...patient, status: 'In Consultation', waitMins: 0 } : patient,
       ),
@@ -427,22 +326,32 @@ export default function FrontDeskDashboard({
     event.preventDefault()
     const name = formName.trim()
     if (!name) return
-    const token = nextToken
-    const patient: QueuePatient = {
-      id: `p-${token}`,
-      token,
-      name,
-      mrn: `MRN-${24500 + token}`,
-      department: formDept,
-      status: 'Waiting',
-      waitMins: 0,
-      phone: formPhone.trim() || undefined,
+    if (onRegisterPatient) {
+      const res = onRegisterPatient({ name, phone: formPhone.trim(), department: formDept, visitType: 'New visit' })
+      const token = (res && res.token) || nextToken
+      const mrn = (res && res.mrn) || nextMrn(queue.map((p: QueuePatient) => p.mrn))
+      setRegisteredToday((count) => count + 1)
+      setNotice(`${name} registered as ${mrn} \u2014 token ${token} (${formDept}).`)
+    } else {
+      const token = nextToken
+      const mrn = nextMrn(queue.map((p: QueuePatient) => p.mrn))
+      const patient: QueuePatient = {
+        id: `p-${token}`,
+        token,
+        name,
+        mrn,
+        department: formDept,
+        status: 'Waiting',
+        waitMins: 0,
+        phone: formPhone.trim() || undefined,
+      }
+      setLocalQueue((current: QueuePatient[]) => [patient, ...current])
+      setRegisteredToday((count) => count + 1)
+      setNotice(`${name} registered as ${mrn} \u2014 token ${token} (${formDept}).`)
     }
-    setQueue((current) => [patient, ...current])
-    setRegisteredToday((count) => count + 1)
-    setNotice(`Token ${token} created for ${name} · ${formDept}.`)
     setFormName('')
     setFormPhone('')
+    setFormDept('General Medicine')
     setShowRegister(false)
   }
 
@@ -460,7 +369,7 @@ export default function FrontDeskDashboard({
       status: 'Waiting',
       waitMins: 0,
     }
-    setQueue((current) => [patient, ...current])
+    setLocalQueue((current: QueuePatient[]) => [patient, ...current])
     setRegisteredToday((count) => count + 1)
     setNotice(`Walk-in token ${token} issued for ${name} · ${walkInDept}.`)
     setWalkInName('')
@@ -468,7 +377,7 @@ export default function FrontDeskDashboard({
   }
 
   const checkInAppointment = (id: string) => {
-    const appointment = appointments.find((item) => item.id === id)
+    const appointment = displayAppointments.find((item) => item.id === id)
     if (!appointment || appointment.status === 'Checked In') return
     setAppointments((current) =>
       current.map((item) => (item.id === id ? { ...item, status: 'Checked In' } : item)),
@@ -579,7 +488,7 @@ export default function FrontDeskDashboard({
     },
     {
       label: 'Appointments',
-      value: String(appointments.length),
+      value: String(displayAppointments.length),
       note: `${scheduledCount} still to check in`,
     },
     { label: "Today's collection", value: '₹1,84,250', note: '12 bills pending' },
@@ -626,6 +535,14 @@ export default function FrontDeskDashboard({
           
           </div>
           <div className="fd-header-right">
+            <button
+              type="button"
+              className="fd-btn fd-btn-ghost fd-btn-sm"
+              onClick={() => setShowApplicationSelector(true)}
+            >
+              <Icon name="list" size={16} />
+              Applications
+            </button>
             <span className="fd-live">
               <span className="fd-live-dot" />
               Live queue
@@ -846,7 +763,7 @@ export default function FrontDeskDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredQueue.map((patient) => (
+                    {filteredQueue.map((patient: QueuePatient) => (
                       <tr key={patient.id}>
                         <td>
                           <span className="fd-token">{patient.token}</span>
@@ -863,7 +780,7 @@ export default function FrontDeskDashboard({
                           {patient.status === 'Waiting' ? `${patient.waitMins} min` : '—'}
                         </td>
                         <td>
-                          <span className={statusClass[patient.status]}>{patient.status}</span>
+                          <span className={statusClass[patient.status as QueueStatus]}>{patient.status}</span>
                         </td>
                       </tr>
                     ))}
@@ -888,7 +805,7 @@ export default function FrontDeskDashboard({
                   <p className="fd-card-sub">{scheduledCount} awaiting check-in.</p>
                 </div>
               </div>
-              {appointments.map((appointment) => (
+              {displayAppointments.map((appointment) => (
                 <div className="fd-appt" key={appointment.id}>
                   <span className="fd-appt-time">{appointment.time}</span>
                   <div className="fd-appt-body">
@@ -963,6 +880,9 @@ export default function FrontDeskDashboard({
         </footer>
         </div>
       </div>
+      {showApplicationSelector && (
+        <SelectApplication onClose={() => setShowApplicationSelector(false)} />
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import type { Appointment as BookedAppointment } from './frontdesk-dashboard'
+import type { Appointment as BookedAppointment } from '../lib/frontdeskStore'
 
 interface AppointmentPageProps {
   onBack?: () => void
