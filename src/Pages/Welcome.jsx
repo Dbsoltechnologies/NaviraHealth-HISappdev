@@ -24,16 +24,16 @@ export default function Welcome() {
         <p className="welcome-eyebrow">Signed in successfully</p>
         <h1 className="welcome-title">Welcome, Admin</h1>
         <p className="welcome-message">
-          You are now signed in to the Navira Health Hospital Information System.
-          Choose an application to continue.
+          Continue to the front desk, then use Applications to switch to another
+          area of the hospital system.
         </p>
 
         <button
           type="button"
           className="welcome-primary"
-          onClick={() => navigate("/select-application")}
+          onClick={() => navigate("/front-office")}
         >
-          <span>Continue to Applications</span>
+          <span>Continue</span>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
 
