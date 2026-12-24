@@ -10,14 +10,16 @@ import {
 import Login from "./Pages/Login";
 import SelectApplication from "./Pages/Selectapplication";
 import Welcome from "./Pages/Welcome";
-import FrontDeskDashboard from "./Pages/frontdesk-dashboard";
+import ReceptionDashboard from "./Pages/ReceptionDashboard";
+import EncountersToday from "./Pages/EncountersToday";
 import NewPatient from "./Pages/newpatient";
-import AppointmentPage from "./Pages/Appointment";
+import AppointmentList from "./Pages/AppointmentList";
 import BookAppointment from "./Pages/BookAppointment";
 import Billing from "./Pages/billing";
 import OpVisit from "./Pages/opvisit";
 import PatientsPage from "./Pages/patients";
 import DoctorsPage from "./Pages/doctors";
+import FrontOffice from "./Pages/FrontOffice";
 import { initialAppointments, initialQueue, makeId, nextMrn, todayKey } from "./lib/frontdeskStore";
 
 // Read JSON response safely
@@ -84,24 +86,16 @@ function LoginPage() {
 function FrontOfficeRoute({ appointments, queue, onRegisterPatient, onBookAppointment }) {
   const navigate = useNavigate();
   return (
-    <FrontDeskDashboard
-      onNewPatient={() => navigate("/front-office/new-patient")}
-      onBookAppointment={() => navigate("/front-office/book-appointment")}
-      onViewAppointments={() => navigate("/front-office/appointments")}
-      onBilling={() => navigate("/billing")}
-      onOpVisit={() => navigate("/front-office/op-visit")}
-      onPatients={() => navigate("/front-office/patients")}
-      onDoctors={() => navigate("/front-office/doctors")}
-      bookedAppointments={appointments}
-      queue={queue}
-      onRegisterPatient={onRegisterPatient}
-    />
+    <FrontOffice pageTitle="Reception Dashboard">
+    <ReceptionDashboard appointments={appointments} queue={queue} />
+    </FrontOffice>
   );
 }
 
 function NewPatientRoute({ onRegister }) {
   const navigate = useNavigate();
   return (
+    <FrontOffice pageTitle="New Patient">
     <NewPatient
       onBack={() => navigate("/front-office")}
       onRegister={(patient) => {
@@ -109,17 +103,18 @@ function NewPatientRoute({ onRegister }) {
         navigate("/front-office");
       }}
     />
+    </FrontOffice>
   );
 }
 
 function AppointmentsRoute({ appointments }) {
-  const navigate = useNavigate();
-  return <AppointmentPage onBack={() => navigate("/front-office")} appointments={appointments} />;
+  return <FrontOffice pageTitle="Appointment List"><AppointmentList appointments={appointments} /></FrontOffice>;
 }
 
 function BookAppointmentRoute({ onBook }) {
   const navigate = useNavigate();
   return (
+    <FrontOffice pageTitle="Book Appointment">
     <BookAppointment
       onBack={() => navigate("/front-office")}
       onBook={(appointment) => {
@@ -127,27 +122,38 @@ function BookAppointmentRoute({ onBook }) {
         navigate("/front-office/appointments");
       }}
     />
+    </FrontOffice>
   );
 }
 
 function BillingRoute() {
   const navigate = useNavigate();
-  return <Billing onBack={() => navigate("/front-office")} />;
+  return <FrontOffice pageTitle="Billing"><Billing onBack={() => navigate("/front-office")} /></FrontOffice>;
 }
 
 function OpVisitRoute() {
   const navigate = useNavigate();
-  return <OpVisit onBack={() => navigate("/front-office")} />;
+  return <FrontOffice pageTitle="OP Visit"><OpVisit onBack={() => navigate("/front-office")} /></FrontOffice>;
 }
 
 function PatientsRoute() {
   const navigate = useNavigate();
-  return <PatientsPage onBack={() => navigate("/front-office")} />;
+  return <FrontOffice pageTitle="Advance Search"><PatientsPage onBack={() => navigate("/front-office")} /></FrontOffice>;
 }
 
 function DoctorsRoute() {
   const navigate = useNavigate();
-  return <DoctorsPage onBack={() => navigate("/front-office")} />;
+  return <FrontOffice pageTitle="Doctors"><DoctorsPage onBack={() => navigate("/front-office")} /></FrontOffice>;
+}
+
+function QueuePage({ title, queue }) {
+  const waitingOnly = title === "Patient Waiting List";
+  const rows = waitingOnly ? queue.filter((patient) => patient.status === "Waiting") : queue;
+  return <section className="fo-table-card fo-route-card"><div className="fo-table-meta"><div><h2>{title}</h2><p>{waitingOnly ? "Patients currently waiting to be seen" : "Patient encounters recorded today"}</p></div><span className="fo-record-count">{rows.length} patients</span></div><div className="fo-table-wrap"><table><thead><tr><th>Token</th><th>UHID</th><th>Patient</th><th>Department</th><th>Status</th><th>Wait time</th></tr></thead><tbody>{rows.map((p) => <tr key={p.id}><td>{p.token}</td><td>{p.mrn}</td><td><strong>{p.name}</strong></td><td>{p.department}</td><td><span className={`fo-status ${p.status === "Waiting" ? "returning" : "new"}`}>{p.status}</span></td><td>{p.status === "Waiting" ? `${p.waitMins} min` : "—"}</td></tr>)}</tbody></table></div></section>;
+}
+
+function AdmissionRequestsPage() {
+  return <><section className="fo-route-title"><div><h1>Admission Requests</h1><p>Patients a doctor has asked to be admitted (raised from EMR). Admit opens New IP Admission for the patient.</p></div><button className="fo-secondary" onClick={() => window.location.reload()}>↻ Refresh</button></section><section className="fo-search-card fo-admission-filter"><label>UHID<input placeholder="UHID" /></label><label>Patient name<input placeholder="Patient Name" /></label><label>Request no<input placeholder="Request No" /></label><label>Status<select defaultValue="Waiting for admission"><option>Waiting for admission</option><option>Admitted</option><option>All</option></select></label></section><section className="fo-table-card fo-route-card"><div className="fo-table-wrap"><table><thead><tr>{["S.No", "Request No", "Requested", "UHID", "Patient", "Age/Sex", "Doctor", "Department", "Reason", "Priority", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody><tr><td colSpan="12" className="fo-empty">No admission requests</td></tr></tbody></table></div></section></>;
 }
 
 function App() {
@@ -195,6 +201,7 @@ function App() {
       ...patients.map((p) => p.mrn),
     ]);
     const record = {
+      ...appointment,
       id: makeId("appt"),
       date: appointment.date || todayKey,
       time: appointment.time,
@@ -217,14 +224,7 @@ function App() {
 
         <Route
           path="/front-office"
-          element={
-            <FrontOfficeRoute
-              appointments={appointments}
-              queue={queue}
-              onRegisterPatient={handleRegisterPatient}
-              onBookAppointment={handleBookAppointment}
-            />
-          }
+          element={<FrontOffice />}
         />
         <Route
           path="/front-office/new-patient"
@@ -241,6 +241,11 @@ function App() {
         <Route path="/front-office/op-visit" element={<OpVisitRoute />} />
         <Route path="/front-office/patients" element={<PatientsRoute />} />
         <Route path="/front-office/doctors" element={<DoctorsRoute />} />
+        <Route path="/front-office/dashboard" element={<FrontOfficeRoute appointments={appointments} queue={queue} onRegisterPatient={handleRegisterPatient} onBookAppointment={handleBookAppointment} />} />
+        <Route path="/front-office/encounters" element={<FrontOffice pageTitle="Encounters Today"><EncountersToday queue={queue} /></FrontOffice>} />
+        <Route path="/front-office/waiting-list" element={<FrontOffice pageTitle="Patient Waiting List"><QueuePage title="Patient Waiting List" queue={queue} /></FrontOffice>} />
+        <Route path="/front-office/admission-requests" element={<FrontOffice pageTitle="Admission Requests"><AdmissionRequestsPage /></FrontOffice>} />
+        <Route path="/front-office/advanced-search" element={<PatientsRoute />} />
 
         <Route path="/appointments" element={<AppointmentsRoute appointments={appointments} />} />
         <Route path="/billing" element={<BillingRoute />} />

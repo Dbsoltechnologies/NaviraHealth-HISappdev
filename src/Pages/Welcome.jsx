@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, LogOut, Stethoscope } from "lucide-react";
+import { ArrowRight, Stethoscope } from "lucide-react";
 import "./Welcome.css";
 
 export default function Welcome() {
@@ -37,14 +37,6 @@ export default function Welcome() {
           <ArrowRight size={18} aria-hidden="true" />
         </button>
 
-        <button
-          type="button"
-          className="welcome-secondary"
-          onClick={() => navigate("/login")}
-        >
-          <LogOut size={16} aria-hidden="true" />
-          <span>Sign out</span>
-        </button>
       </div>
     </div>
   );

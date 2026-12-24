@@ -13,7 +13,7 @@ export default function OpVisit({ onBack }: OpVisitProps) {
         </div>
         {onBack && (
           <button type="button" className="opvisit-back" onClick={onBack}>
-            Back to dashboard
+            Back 
           </button>
         )}
       </header>
