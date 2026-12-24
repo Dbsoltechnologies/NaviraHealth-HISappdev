@@ -66,6 +66,16 @@ export default function NewPatient({ onBack, onRegister }: NewPatientProps) {
   const [visitType, setVisitType] = useState<VisitType>('New visit')
   const [medicalNotes, setMedicalNotes] = useState('')
   const [message, setMessage] = useState('')
+  const [referral, setReferral] = useState('All')
+  const [referredBy, setReferredBy] = useState('')
+  const [agentName, setAgentName] = useState('')
+  const [agentNumber, setAgentNumber] = useState('')
+  const [occupation, setOccupation] = useState('')
+  const [aadhaar, setAadhaar] = useState('')
+  const [religion, setReligion] = useState('')
+  const [patientType, setPatientType] = useState('General')
+  const [maritalStatus, setMaritalStatus] = useState('Single')
+  const [category, setCategory] = useState('General')
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -319,6 +329,16 @@ export default function NewPatient({ onBack, onRegister }: NewPatientProps) {
                   ))}
                 </select>
               </label>
+              <label className="np-field">Referral category<select value={referral} onChange={(e) => setReferral(e.target.value)}>{['All', 'Walk-in', 'Doctor referral', 'Camp', 'Corporate'].map((item) => <option key={item}>{item}</option>)}</select></label>
+              <label className="np-field">Referred by<input value={referredBy} onChange={(e) => setReferredBy(e.target.value)} placeholder="Referred by" /></label>
+              <label className="np-field">Alternate number<input value={altPhone} onChange={(e) => setAltPhone(e.target.value)} placeholder="Alternate number" /></label>
+              <label className="np-field">Agent name<input value={agentName} onChange={(e) => setAgentName(e.target.value)} placeholder="Search agent name..." /></label>
+              <label className="np-field">Agent number<input value={agentNumber} onChange={(e) => setAgentNumber(e.target.value)} placeholder="Agent number" /></label>
+              <label className="np-field">Occupation<input value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="Occupation" /></label>
+              <label className="np-field">Aadhaar number<input value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} placeholder="Aadhaar number" inputMode="numeric" /></label>
+              <label className="np-field">Religion<input value={religion} onChange={(e) => setReligion(e.target.value)} placeholder="Religion" /></label>
+              <label className="np-field">Patient type<select value={patientType} onChange={(e) => setPatientType(e.target.value)}>{['General', 'VIP', 'Camp', 'Geriatrics', 'Privileged'].map((item) => <option key={item}>{item}</option>)}</select></label>
+              <label className="np-field">Marital status<select value={maritalStatus} onChange={(e) => setMaritalStatus(e.target.value)}>{['Single', 'Married', 'Widowed', 'Divorced'].map((item) => <option key={item}>{item}</option>)}</select></label>
               <label className="np-field">
                 Known allergies / medical history
                 <textarea
@@ -331,15 +351,15 @@ export default function NewPatient({ onBack, onRegister }: NewPatientProps) {
             </div>
           </section>
 
+          <section className="np-section np-category-section"><h2 className="np-section-title">Patient category</h2><div className="np-categories">{['General', 'VIP', 'Camp', 'Geriatrics', 'Privileged'].map((item) => <button type="button" key={item} className={category === item ? 'np-category active' : 'np-category'} onClick={() => { setCategory(item); setPatientType(item) }}>{item}</button>)}</div></section>
+
           <div className="np-actions">
-            <button type="submit" className="np-submit">
-              Register patient
-            </button>
             {onBack && (
               <button type="button" className="np-cancel" onClick={onBack}>
                 Cancel
               </button>
             )}
+            <button type="submit" className="np-submit">Register Patient</button>
           </div>
         </form>
       </div>
@@ -348,8 +368,8 @@ export default function NewPatient({ onBack, onRegister }: NewPatientProps) {
 }
 
 const styles = `
-.np-page { min-height: 100vh; background: #f3f6fb; color: #0f172a; padding: 32px 24px; }
-.np-card { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; }
+.np-page { min-height: calc(100vh - 116px); background: #f3f6fb; color: #0f172a; padding: 18px 22px 28px; }
+.np-card { width: 100%; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 17px; padding: 22px; box-shadow: 0 2px 5px rgba(23,58,87,.04); }
 .np-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
 .np-eyebrow { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.14em; font-weight: 700; color: #0f766e; }
 .np-title { margin: 0; font-size: 24px; }
@@ -360,15 +380,21 @@ const styles = `
 .np-form { display: flex; flex-direction: column; gap: 20px; }
 .np-section { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
 .np-section-title { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: #0f766e; }
-.np-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; }
+.np-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end; }
 .np-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: #475569; }
-.np-field input, .np-field select, .np-field textarea { font: inherit; font-size: 13px; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #0f172a; font-weight: 400; }
+.np-field input, .np-field select, .np-field textarea { font: inherit; font-size: 14px; min-height: 44px; padding: 10px 13px; border: 1px solid #d2dfeb; border-radius: 10px; background: #fff; color: #17324f; font-weight: 400; }
 .np-field textarea { resize: vertical; }
 .np-field input:focus, .np-field select:focus, .np-field textarea:focus { outline: 2px solid #99f6e4; border-color: #14b8a6; }
 .np-field input[readonly] { background: #f8fafc; color: #64748b; }
-.np-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.np-submit { border: 1px solid #0f766e; background: #0f766e; color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 10px 16px; border-radius: 9px; cursor: pointer; }
+.np-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding: 0 0 2px; }
+.np-submit { border: 1px solid #128944; background: #128944; color: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 13px 22px; border-radius: 11px; cursor: pointer; }
 .np-submit:hover { background: #115e59; }
-@media (max-width: 900px) { .np-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .np-page { padding: 16px 14px 28px; } .np-card { padding: 18px; } .np-grid { grid-template-columns: 1fr; } }
+.np-category-section { border: 0; border-top: 1px solid #dfe7ef; border-radius: 0; padding: 18px 0 2px; }
+.np-category-section .np-section-title { color: #35516c; text-transform: uppercase; letter-spacing: .04em; }
+.np-categories { display: flex; flex-wrap: wrap; gap: 10px; }
+.np-category { min-width: 92px; height: 44px; padding: 0 22px; border-radius: 99px; border: 2px solid #e1e8ef; color: #75899d; background: white; font: inherit; font-weight: 700; cursor: pointer; }
+.np-category.active { color: #168036; border-color: #bce4ad; background: #edf8e8; }
+.np-cancel { padding: 13px 20px; font-size: 14px; border-radius: 11px; }
+@media (max-width: 1000px) { .np-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .np-page { padding: 12px; } .np-card { padding: 16px; } .np-grid { grid-template-columns: 1fr; } .np-head { margin-bottom: 12px; } }
 `

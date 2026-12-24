@@ -37,6 +37,14 @@ export interface Appointment {
   doctor: string
   department: string
   status: 'Scheduled' | 'Checked In'
+  phone?: string
+  notes?: string
+  visitType?: string
+  bookingChannel?: string
+  patientType?: string
+  emergency?: boolean
+  vip?: boolean
+  priority?: boolean
 }
 
 export interface PatientRecord {
