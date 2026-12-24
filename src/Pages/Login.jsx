@@ -33,7 +33,11 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    if (trimmedUserId !== "Admin" || password !== "Admin@123") {
+    
+    const isHospitalAdmin =
+      trimmedUserId === "Admin" && password === "Admin@123";
+
+    if ( !isHospitalAdmin) {
       setError("Invalid User ID or password.");
       return;
     }

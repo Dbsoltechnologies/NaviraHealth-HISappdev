@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import type { Appointment as BookedAppointment } from '../lib/frontdeskStore'
+import { useState } from 'react'
+import { initialAppointments, type Appointment as BookedAppointment } from '../lib/frontdeskStore'
 
 interface AppointmentPageProps {
   onBack?: () => void
@@ -8,133 +8,44 @@ interface AppointmentPageProps {
 
 type AppointmentRow = BookedAppointment & { date: string }
 
-function dateKey(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+const appointmentsStorageKey = 'navirahealth.frontdesk.appointments'
+const seededAppointmentIds = new Set(initialAppointments.map((appointment) => appointment.id))
+
+function currentDayKey(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-const todayKey = dateKey(new Date())
-const tomorrowKey = dateKey(new Date(Date.now() + 24 * 60 * 60 * 1000))
-const laterKey = dateKey(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000))
-
-const sampleAppointments: AppointmentRow[] = [
-  {
-    id: 'a-1',
-    time: '09:30',
-    patient: 'Aarav Sharma',
-    mrn: 'MRN-24502',
-    doctor: 'Dr. Nair',
-    department: 'General Medicine',
-    status: 'Checked In',
-    date: todayKey,
-  },
-  {
-    id: 'a-2',
-    time: '10:00',
-    patient: 'Priya Menon',
-    mrn: 'MRN-24488',
-    doctor: 'Dr. Kapoor',
-    department: 'Cardiology',
-    status: 'Scheduled',
-    date: todayKey,
-  },
-  {
-    id: 'a-3',
-    time: '11:15',
-    patient: 'Rohan Verma',
-    mrn: 'MRN-24504',
-    doctor: 'Dr. Shah',
-    department: 'Orthopaedics',
-    status: 'Scheduled',
-    date: todayKey,
-  },
-  {
-    id: 'a-4',
-    time: '14:00',
-    patient: 'Fatima Khan',
-    mrn: 'MRN-24505',
-    doctor: 'Dr. Bose',
-    department: 'Dermatology',
-    status: 'Scheduled',
-    date: todayKey,
-  },
-  {
-    id: 'a-5',
-    time: '09:00',
-    patient: 'Kiran Desai',
-    mrn: 'MRN-24391',
-    doctor: 'Dr. Nair',
-    department: 'General Medicine',
-    status: 'Scheduled',
-    date: tomorrowKey,
-  },
-  {
-    id: 'a-6',
-    time: '11:30',
-    patient: 'Sana Mir',
-    mrn: 'MRN-24412',
-    doctor: 'Dr. Kapoor',
-    department: 'Cardiology',
-    status: 'Scheduled',
-    date: tomorrowKey,
-  },
-  {
-    id: 'a-7',
-    time: '15:45',
-    patient: 'Rahul Jain',
-    mrn: 'MRN-24387',
-    doctor: 'Dr. Shah',
-    department: 'Pediatrics',
-    status: 'Scheduled',
-    date: tomorrowKey,
-  },
-  {
-    id: 'a-8',
-    time: '10:15',
-    patient: 'Meera Iyer',
-    mrn: 'MRN-24503',
-    doctor: 'Dr. Menon',
-    department: 'Pediatrics',
-    status: 'Scheduled',
-    date: laterKey,
-  },
-  {
-    id: 'a-9',
-    time: '12:30',
-    patient: 'Vikram Rao',
-    mrn: 'MRN-24506',
-    doctor: 'Dr. Mehta',
-    department: 'Cardiology',
-    status: 'Scheduled',
-    date: laterKey,
-  },
-]
+function loadDayAppointments(): BookedAppointment[] {
+  const day = currentDayKey()
+  try {
+    const raw = localStorage.getItem(appointmentsStorageKey)
+    if (raw) {
+      const parsed = JSON.parse(raw) as { day?: string; booked?: BookedAppointment[] }
+      if (parsed.day === day && Array.isArray(parsed.booked)) return parsed.booked
+    }
+  } catch {
+    // Ignore unreadable storage.
+  }
+  return []
+}
 
 export default function AppointmentPage({ onBack, appointments = [] }: AppointmentPageProps) {
   const [selectedDate, setSelectedDate] = useState('')
 
-  const rows: AppointmentRow[] = [
-    ...appointments.map((appointment) => ({
+  const rowsById = new Map<string, AppointmentRow>()
+  for (const appointment of [...appointments, ...loadDayAppointments()]) {
+    if (seededAppointmentIds.has(appointment.id)) continue
+    rowsById.set(appointment.id, {
       ...appointment,
-      date: (appointment as AppointmentRow).date || todayKey,
-    })),
-    ...sampleAppointments,
-  ]
+      date: (appointment as AppointmentRow).date || currentDayKey(),
+    })
+  }
+  const rows = Array.from(rowsById.values())
 
   const filteredRows = selectedDate
     ? rows.filter((appointment) => appointment.date === selectedDate)
     : rows
-
-  const groupedRows = Array.from(
-    filteredRows.reduce((groups, appointment) => {
-      const group = groups.get(appointment.date) ?? []
-      group.push(appointment)
-      groups.set(appointment.date, group)
-      return groups
-    }, new Map<string, AppointmentRow[]>()),
-  ).sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
 
   return (
     <div className="ap-page">
@@ -207,39 +118,27 @@ export default function AppointmentPage({ onBack, appointments = [] }: Appointme
               </tr>
             </thead>
             <tbody>
-              {groupedRows.map(([date, items]) => (
-                <Fragment key={date}>
-                  <tr className="ap-group-row">
-                    <td colSpan={6}>
-                      <span className="ap-group-date">{date}</span>
-                      <span className="ap-group-count">
-                        {items.length} appointment{items.length === 1 ? '' : 's'}
-                      </span>
-                    </td>
-                  </tr>
-                  {items.map((appointment) => (
-                    <tr key={appointment.id}>
-                      <td className="ap-time">{appointment.time}</td>
-                      <td className="ap-patient">{appointment.patient}</td>
-                      <td>{appointment.mrn}</td>
-                      <td>{appointment.doctor}</td>
-                      <td>{appointment.department}</td>
-                      <td>
-                        <span
-                          className={
-                            appointment.status === 'Checked In'
-                              ? 'ap-chip ap-chip-checked'
-                              : 'ap-chip ap-chip-scheduled'
-                          }
-                        >
-                          {appointment.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </Fragment>
+              {filteredRows.map((appointment) => (
+                <tr key={appointment.id}>
+                  <td className="ap-time">{appointment.time}</td>
+                  <td className="ap-patient">{appointment.patient}</td>
+                  <td>{appointment.mrn}</td>
+                  <td>{appointment.doctor}</td>
+                  <td>{appointment.department}</td>
+                  <td>
+                    <span
+                      className={
+                        appointment.status === 'Checked In'
+                          ? 'ap-chip ap-chip-checked'
+                          : 'ap-chip ap-chip-scheduled'
+                      }
+                    >
+                      {appointment.status}
+                    </span>
+                  </td>
+                </tr>
               ))}
-              {groupedRows.length === 0 && (
+              {filteredRows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="ap-empty">
                     No appointments for this date.
@@ -407,21 +306,6 @@ const styles = `
 }
 .ap-table tr:last-child td {
   border-bottom: none;
-}
-.ap-group-row td {
-  background: #f8fafc;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e2e8f0;
-}
-.ap-group-date {
-  font-size: 12px;
-  font-weight: 700;
-  color: #0f766e;
-}
-.ap-group-count {
-  margin-left: 10px;
-  font-size: 11px;
-  color: #94a3b8;
 }
 .ap-time {
   font-weight: 700;

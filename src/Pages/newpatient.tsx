@@ -4,10 +4,10 @@ import { departments, type Department } from '../lib/frontdeskStore'
 const genders = ['Female', 'Male', 'Other'] as const
 type Gender = (typeof genders)[number]
 type VisitType = 'New visit' | 'Follow-up'
-type BloodGroup = '' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | 'Unknown'
+type BloodGroup = '' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | 'Others'
 
 const visitTypes: VisitType[] = ['New visit', 'Follow-up']
-const bloodGroups: BloodGroup[] = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown']
+const bloodGroups: BloodGroup[] = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Others']
 
 export interface NewPatientData {
   name: string
@@ -122,7 +122,7 @@ export default function NewPatient({ onBack, onRegister }: NewPatientProps) {
           <div>
             <p className="np-eyebrow">FRONT DESK</p>
             <h1 className="np-title">New Patient</h1>
-            <p className="np-subtitle">Register a patient and add them to today&apos;s OPD queue.</p>
+            
           </div>
           {onBack && (
             <button type="button" className="np-back" onClick={onBack}>

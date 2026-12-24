@@ -1,10 +1,43 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import type { Appointment, Department, QueuePatient, QueueStatus } from '../lib/frontdeskStore'
-import { departments, nextMrn } from '../lib/frontdeskStore'
+import { departments, initialAppointments, nextMrn } from '../lib/frontdeskStore'
 import SelectApplication from './Selectapplication'
 
 type QueueFilter = 'All' | QueueStatus
+
+const appointmentsStorageKey = 'navirahealth.frontdesk.appointments'
+
+interface StoredAppointments {
+  day: string
+  booked: Appointment[]
+  checkedInIds: string[]
+}
+
+function currentDayKey() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function loadStoredAppointments(): StoredAppointments {
+  const day = currentDayKey()
+  try {
+    const raw = localStorage.getItem(appointmentsStorageKey)
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredAppointments
+      if (parsed.day === day) {
+        return {
+          day,
+          booked: Array.isArray(parsed.booked) ? parsed.booked : [],
+          checkedInIds: Array.isArray(parsed.checkedInIds) ? parsed.checkedInIds : [],
+        }
+      }
+    }
+  } catch {
+    // Ignore unreadable storage and start with an empty list.
+  }
+  return { day, booked: [], checkedInIds: [] }
+}
 
 const initialQueue: QueuePatient[] = [
   { id: 'p-24', token: 24, name: 'Aarav Sharma', mrn: 'MRN-24502', department: 'General Medicine', status: 'In Consultation', waitMins: 0 },
@@ -15,77 +48,15 @@ const initialQueue: QueuePatient[] = [
   { id: 'p-29', token: 29, name: 'Sneha Patil', mrn: 'MRN-24507', department: 'ENT', status: 'Waiting', waitMins: 2 },
 ]
 
-interface UpcomingAppointment {
-  id: string
-  date: string
-  time: string
-  patient: string
-  doctor: string
-  department: string
+const seededAppointmentIds = new Set(initialAppointments.map((appointment) => appointment.id))
+
+function formatAppointmentDate(date: string, day: string) {
+  if (date === day) return 'Today'
+  const parsed = new Date(`${date}T00:00:00`)
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
 }
-
-const upcomingAppointments: UpcomingAppointment[] = [
-  {
-    id: 'u-1',
-    date: 'Tomorrow',
-    time: '09:00',
-    patient: 'Kiran Desai',
-    doctor: 'Dr. Nair',
-    department: 'General Medicine',
-  },
-  {
-    id: 'u-2',
-    date: 'Tomorrow',
-    time: '11:30',
-    patient: 'Sana Mir',
-    doctor: 'Dr. Kapoor',
-    department: 'Cardiology',
-  },
-  {
-    id: 'u-3',
-    date: '20 Apr',
-    time: '10:15',
-    patient: 'Rahul Jain',
-    doctor: 'Dr. Shah',
-    department: 'Pediatrics',
-  },
-]
-
-type AlertTone = 'warning' | 'danger' | 'info'
-
-interface DeskAlert {
-  id: string
-  title: string
-  meta: string
-  tone: AlertTone
-}
-
-const deskAlerts: DeskAlert[] = [
-  {
-    id: 'al-1',
-    title: '3 insurance pre-authorisations awaiting documents',
-    meta: 'Billing desk · oldest 42 min',
-    tone: 'warning',
-  },
-  {
-    id: 'al-2',
-    title: '2 discharges pending billing clearance',
-    meta: 'IPD counter · Ward 3',
-    tone: 'danger',
-  },
-  {
-    id: 'al-3',
-    title: '5 patients have unpaid bills',
-    meta: 'Cashier queue',
-    tone: 'warning',
-  },
-  {
-    id: 'al-4',
-    title: 'Pharmacy stock request from OPD 2',
-    meta: 'Inventory · low priority',
-    tone: 'info',
-  },
-]
 
 type IconName =
   | 'register'
@@ -269,7 +240,10 @@ export default function FrontDeskDashboard({
 }: FrontDeskDashboardProps) {
   const [localQueue, setLocalQueue] = useState<QueuePatient[]>(initialQueue)
   const queue = queueProp ?? localQueue
-  const [appointments, setAppointments] = useState<Appointment[]>(() => [...bookedAppointments])
+  const [stored] = useState<StoredAppointments>(loadStoredAppointments)
+  const [day, setDay] = useState(stored.day)
+  const [persistedAppointments, setPersistedAppointments] = useState<Appointment[]>(stored.booked)
+  const [checkedInIds, setCheckedInIds] = useState<string[]>(stored.checkedInIds)
   const [registeredToday, setRegisteredToday] = useState(42)
   const [filter, setFilter] = useState<QueueFilter>('All')
   const [query, setQuery] = useState('')
@@ -292,8 +266,63 @@ export default function FrontDeskDashboard({
     (max, patient) => (patient.status === 'Waiting' ? Math.max(max, patient.waitMins) : max),
     0,
   )
-  const displayAppointments = bookedAppointments.length > 0 ? bookedAppointments : appointments
-  const scheduledCount = displayAppointments.filter((appointment) => appointment.status === 'Scheduled').length
+  useEffect(() => {
+    const fromProp = bookedAppointments.filter((appointment) => !seededAppointmentIds.has(appointment.id))
+    setPersistedAppointments((current) => {
+      const known = new Set(current.map((appointment) => appointment.id))
+      const fresh = fromProp.filter((appointment) => !known.has(appointment.id))
+      return fresh.length > 0 ? [...fresh, ...current] : current
+    })
+  }, [bookedAppointments])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        appointmentsStorageKey,
+        JSON.stringify({ day, booked: persistedAppointments, checkedInIds }),
+      )
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [day, persistedAppointments, checkedInIds])
+
+  useEffect(() => {
+    const resetIfDayChanged = () => {
+      const liveDay = currentDayKey()
+      if (liveDay !== day) {
+        setDay(liveDay)
+        setPersistedAppointments([])
+        setCheckedInIds([])
+        try {
+          localStorage.removeItem(appointmentsStorageKey)
+        } catch {
+          // Ignore storage errors.
+        }
+      }
+    }
+    const timer = window.setInterval(resetIfDayChanged, 60_000)
+    window.addEventListener('focus', resetIfDayChanged)
+    document.addEventListener('visibilitychange', resetIfDayChanged)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', resetIfDayChanged)
+      document.removeEventListener('visibilitychange', resetIfDayChanged)
+    }
+  }, [day])
+
+  const appointmentsById = new Map<string, Appointment>()
+  for (const appointment of bookedAppointments) {
+    if (!seededAppointmentIds.has(appointment.id)) appointmentsById.set(appointment.id, appointment)
+  }
+  for (const appointment of persistedAppointments) appointmentsById.set(appointment.id, appointment)
+  const displayAppointments = Array.from(appointmentsById.values()).map((appointment) =>
+    checkedInIds.includes(appointment.id)
+      ? { ...appointment, status: 'Checked In' as const }
+      : appointment,
+  )
+  const todayAppointments = displayAppointments.filter((appointment) => appointment.date === day)
+  const upcomingAppointments = displayAppointments.filter((appointment) => appointment.date > day)
+  const scheduledCount = todayAppointments.filter((appointment) => appointment.status === 'Scheduled').length
 
   const filteredQueue = useMemo(() => {
     const search = query.trim().toLowerCase()
@@ -379,9 +408,7 @@ export default function FrontDeskDashboard({
   const checkInAppointment = (id: string) => {
     const appointment = displayAppointments.find((item) => item.id === id)
     if (!appointment || appointment.status === 'Checked In') return
-    setAppointments((current) =>
-      current.map((item) => (item.id === id ? { ...item, status: 'Checked In' } : item)),
-    )
+    setCheckedInIds((current) => (current.includes(id) ? current : [...current, id]))
     setNotice(`${appointment.patient} checked in for ${appointment.time} · ${appointment.doctor}.`)
   }
 
@@ -805,7 +832,7 @@ export default function FrontDeskDashboard({
                   <p className="fd-card-sub">{scheduledCount} awaiting check-in.</p>
                 </div>
               </div>
-              {displayAppointments.map((appointment) => (
+              {todayAppointments.map((appointment) => (
                 <div className="fd-appt" key={appointment.id}>
                   <span className="fd-appt-time">{appointment.time}</span>
                   <div className="fd-appt-body">
@@ -828,6 +855,9 @@ export default function FrontDeskDashboard({
                   )}
                 </div>
               ))}
+              {todayAppointments.length === 0 && (
+                <p className="fd-empty">No appointments booked for today.</p>
+              )}
             </section>
 
             <section className="fd-card" aria-label="Upcoming appointments">
@@ -845,31 +875,18 @@ export default function FrontDeskDashboard({
                     <div className="fd-appt-meta">
                       {appointment.doctor} · {appointment.department}
                     </div>
-                    <div className="fd-appt-meta">{appointment.date}</div>
+                    <div className="fd-appt-meta">
+                      {formatAppointmentDate(appointment.date, day)} · {appointment.mrn}
+                    </div>
                   </div>
-                  <span className="fd-chip fd-chip-upcoming">{appointment.date}</span>
+                  <span className="fd-chip fd-chip-upcoming">
+                    {formatAppointmentDate(appointment.date, day)}
+                  </span>
                 </div>
               ))}
-            </section>
-
-            <section className="fd-card" aria-label="Needs attention">
-              <div className="fd-card-head">
-                <div>
-                  <h2 className="fd-card-title">
-                    Needs attention <span className="fd-count">{deskAlerts.length}</span>
-                  </h2>
-                  <p className="fd-card-sub">Items blocking patients right now.</p>
-                </div>
-              </div>
-              {deskAlerts.map((alert) => (
-                <div className="fd-alert" key={alert.id}>
-                  <span className={`fd-alert-dot fd-dot-${alert.tone}`} />
-                  <div>
-                    <div className="fd-alert-text">{alert.title}</div>
-                    <div className="fd-alert-meta">{alert.meta}</div>
-                  </div>
-                </div>
-              ))}
+              {upcomingAppointments.length === 0 && (
+                <p className="fd-empty">No upcoming appointments booked.</p>
+              )}
             </section>
           </div>
         </div>

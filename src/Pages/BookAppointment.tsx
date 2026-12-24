@@ -10,6 +10,16 @@ interface BookAppointmentProps {
     mrn: string
     doctor: string
     department: string
+    patientId?: string
+    age?: string
+    gender?: string
+    phone?: string
+    email?: string
+    visitType?: string
+    mode?: string
+    duration?: string
+    reason?: string
+    notes?: string
   }) => void
 }
 
@@ -22,14 +32,26 @@ const doctorsByDepartment: Record<Department, string[]> = {
   ENT: ['Dr. Iyer'],
 }
 
+const visitTypes = ['New visit', 'Follow-up', 'Review', 'Procedure'] as const
+const appointmentModes = ['In-person', 'Teleconsult'] as const
+const durations = ['15 min', '30 min', '45 min', '60 min'] as const
+
 export default function BookAppointment({ onBack, onBook }: BookAppointmentProps) {
+  const [patientId, setPatientId] = useState('')
   const [patient, setPatient] = useState('')
   const [mrn, setMrn] = useState('')
+  const [age, setAge] = useState('')
+  const [gender, setGender] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [department, setDepartment] = useState<Department>('General Medicine')
   const [doctor, setDoctor] = useState(doctorsByDepartment['General Medicine'][0])
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [time, setTime] = useState('09:30')
+  const [duration, setDuration] = useState<(typeof durations)[number]>('30 min')
+  const [visitType, setVisitType] = useState<(typeof visitTypes)[number]>('New visit')
+  const [mode, setMode] = useState<(typeof appointmentModes)[number]>('In-person')
+  const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
   const [message, setMessage] = useState('')
 
@@ -53,14 +75,39 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
       mrn: mrn.trim(),
       doctor,
       department,
+      patientId: patientId.trim() || undefined,
+      age: age.trim() || undefined,
+      gender: gender || undefined,
+      phone: phone.trim() || undefined,
+      email: email.trim() || undefined,
+      visitType,
+      mode,
+      duration,
+      reason: reason.trim() || undefined,
+      notes: notes.trim() || undefined,
     }
 
     onBook?.(record)
-    setMessage(`Appointment booked for ${name} with ${doctor} on ${date} at ${time}.`)
+    const when = new Date(`${date}T${time}`).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    setMessage(`Appointment booked for ${name} with ${doctor} on ${when} (${mode}, ${duration}).`)
 
+    setPatientId('')
     setPatient('')
     setMrn('')
+    setAge('')
+    setGender('')
     setPhone('')
+    setEmail('')
+    setDuration('30 min')
+    setVisitType('New visit')
+    setMode('In-person')
+    setReason('')
     setNotes('')
   }
 
@@ -72,7 +119,7 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
           <div>
             <p className="ba-eyebrow">FRONT DESK</p>
             <h1 className="ba-title">Book Appointment</h1>
-            <p className="ba-subtitle">Schedule a patient visit with a doctor.</p>
+            
           </div>
           {onBack && (
             <button type="button" className="ba-back" onClick={onBack}>
@@ -88,11 +135,19 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
             <h2 className="ba-section-title">Patient details</h2>
             <div className="ba-grid">
               <label className="ba-field">
+                Patient ID (optional)
+                <input
+                  value={patientId}
+                  onChange={(e) => setPatientId(e.target.value)}
+                  placeholder="e.g. PID-1024"
+                />
+              </label>
+              <label className="ba-field">
                 Patient name
                 <input
                   value={patient}
                   onChange={(e) => setPatient(e.target.value)}
-                  placeholder="e.g. Riya Kapoor"
+                  placeholder="Enter patient name"
                   required
                 />
               </label>
@@ -105,12 +160,43 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
                 />
               </label>
               <label className="ba-field">
+                Age
+                <input
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="Years"
+                  inputMode="numeric"
+                />
+              </label>
+              <label className="ba-field">
+                Gender
+                <select value={gender} onChange={(e) => setGender(e.target.value)}>
+                  <option value="">Select gender</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </label>
+              <label className="ba-field">
                 Mobile number
                 <input
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="10-digit mobile"
                   inputMode="tel"
+                />
+              </label>
+              <label className="ba-field ba-field-wide">
+                Email address (optional)
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
                 />
               </label>
             </div>
@@ -139,6 +225,22 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
                 </select>
               </label>
               <label className="ba-field">
+                Visit type
+                <select value={visitType} onChange={(e) => setVisitType(e.target.value as (typeof visitTypes)[number])}>
+                  {visitTypes.map((v) => (
+                    <option key={v} value={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="ba-field">
+                Appointment mode
+                <select value={mode} onChange={(e) => setMode(e.target.value as (typeof appointmentModes)[number])}>
+                  {appointmentModes.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="ba-field">
                 Date
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </label>
@@ -146,12 +248,28 @@ export default function BookAppointment({ onBack, onBook }: BookAppointmentProps
                 Time
                 <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
               </label>
+              <label className="ba-field">
+                Duration
+                <select value={duration} onChange={(e) => setDuration(e.target.value as (typeof durations)[number])}>
+                  {durations.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="ba-field">
+                Reason for visit
+                <input
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="e.g. Fever, follow-up, consultation"
+                />
+              </label>
               <label className="ba-field ba-field-wide">
                 Notes (optional)
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Reason for visit / notes"
+                  placeholder="Any additional notes for the front desk / doctor"
                   rows={3}
                 />
               </label>
