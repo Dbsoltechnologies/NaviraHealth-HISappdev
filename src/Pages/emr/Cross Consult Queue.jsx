@@ -1,11 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  MapPin,
-  ChevronDown,
-  LayoutGrid,
-  Home,
-  Hospital,
   Stethoscope,
   PanelLeftClose,
   Search,
@@ -13,9 +8,9 @@ import {
   ClipboardCheck,
   CreditCard,
   ChevronRight,
-  Calendar,
-  Monitor,
-} from "lucide-react";
+  Calendar,} from "lucide-react";
+import EmrHeader from "./EmrHeader";
+import EmrReportsMenu from "./EmrReportsMenu";
 
 const COLORS = {
   primary: "#0077BE",
@@ -55,7 +50,7 @@ const NAV_ITEMS = [
   { id: "patient-search", label: "Patient Search", icon: Search, path: "/emr/patient-search" },
   { id: "cross-consult", label: "Cross Consult Queue", icon: ClipboardList, path: "/emr/cross-consult" },
   { id: "summaries", label: "Summaries to Sign", icon: ClipboardCheck, path: "/emr/summary" },
-  { id: "op-billing", label: "OP Billing", icon: CreditCard },
+  { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
 ];
 
 function formatDateDMY(offsetDays = 0) {
@@ -140,7 +135,6 @@ export default function CrossConsultQueue({
   const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState("cross-consult");
   const [hoveredNav, setHoveredNav] = useState(null);
-  const [hoveredApps, setHoveredApps] = useState(false);
   const [hoveredBtn, setHoveredBtn] = useState(null);
   const [hoveredTab, setHoveredTab] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -223,6 +217,7 @@ export default function CrossConsultQueue({
     <div
       style={{
         minHeight: "100vh",
+        paddingTop: "68px",
         display: "flex",
         flexDirection: "column",
         backgroundColor: COLORS.surface,
@@ -232,273 +227,20 @@ export default function CrossConsultQueue({
         WebkitFontSmoothing: "antialiased",
       }}
     >
-      {/* Global Top Header */}
-      <header
-        style={{
-          height: "72px",
-          backgroundColor: COLORS.primary,
-          color: COLORS.onPrimary,
-          padding: "0 16px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderBottom: `1px solid ${COLORS.primaryDark}`,
-          flexShrink: 0,
-          zIndex: 30,
-          boxSizing: "border-box",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "8px",
-              backgroundColor: COLORS.surfaceCard,
-              color: COLORS.primary,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <span
-              style={{
-                fontFamily: FONTS.headline,
-                fontSize: "14px",
-                lineHeight: "20px",
-                fontWeight: 600,
-              }}
-            >
-              NH
-            </span>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span
-              style={{
-                fontFamily: FONTS.headline,
-                fontSize: "13px",
-                lineHeight: "18px",
-                fontWeight: 600,
-                letterSpacing: "0.025em",
-                textTransform: "uppercase",
-              }}
-            >
-              NAVIRA HEALTH MULTISPECIALITY CLINIC
-            </span>
-            <span
-              style={{
-                fontFamily: FONTS.body,
-                fontSize: "12px",
-                lineHeight: "16px",
-                fontWeight: 400,
-                color: COLORS.onPrimary,
-              }}
-            >
-              Hospital Information System
-            </span>
-          </div>
-
-          <div
-            style={{
-              height: "28px",
-              width: "1px",
-              backgroundColor: COLORS.primaryDark,
-              margin: "0 4px",
-            }}
-          />
-
-          <button
-            type="button"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              padding: "4px 12px",
-              borderRadius: "8px",
-              backgroundColor: COLORS.primaryDark,
-              color: COLORS.onPrimary,
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              cursor: "pointer",
-              transition: "opacity 100ms ease-out",
-            }}
-          >
-            <MapPin size={14} aria-hidden="true" />
-            <span
-              style={{
-                fontFamily: FONTS.body,
-                fontSize: "12px",
-                lineHeight: "16px",
-                fontWeight: 600,
-              }}
-            >
-              Main Branch
-            </span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <button
-            type="button"
-            onClick={() => navigate("/select-application")}
-            onMouseEnter={() => setHoveredApps(true)}
-            onMouseLeave={() => setHoveredApps(false)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "8px 12px",
-              borderRadius: "8px",
-              backgroundColor: hoveredApps
-                ? COLORS.primaryTint
-                : COLORS.surfaceCard,
-              color: COLORS.primary,
-              border: "none",
-              cursor: "pointer",
-              transition: "background-color 100ms ease-out",
-            }}
-          >
-            <LayoutGrid size={16} aria-hidden="true" />
-            <span
-              style={{
-                fontFamily: FONTS.body,
-                fontSize: "13px",
-                lineHeight: "18px",
-                fontWeight: 600,
-              }}
-            >
-              Applications
-            </span>
-          </button>
-
-          <button
-            type="button"
-            aria-label="Home"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "36px",
-              height: "36px",
-              borderRadius: "8px",
-              backgroundColor: COLORS.primaryDark,
-              color: COLORS.onPrimary,
-              border: "1px solid rgba(255, 255, 255, 0.25)",
-              cursor: "pointer",
-              transition: "opacity 100ms ease-out",
-            }}
-          >
-            <Home size={16} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "4px 12px",
-              borderRadius: "8px",
-              backgroundColor: COLORS.primaryDark,
-              color: COLORS.onPrimary,
-              border: "1px solid rgba(255, 255, 255, 0.25)",
-              cursor: "pointer",
-            }}
-          >
-            <span
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "9999px",
-                backgroundColor: COLORS.primary,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: FONTS.body,
-                  fontSize: "12px",
-                  lineHeight: "14px",
-                  letterSpacing: "0.4px",
-                  fontWeight: 600,
-                }}
-              >
-                MS
-              </span>
-            </span>
-            <span
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                textAlign: "left",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: FONTS.body,
-                  fontSize: "12px",
-                  lineHeight: 1.25,
-                  fontWeight: 600,
-                }}
-              >
-                MANIKANDAN S
-              </span>
-              <span
-                style={{
-                  fontFamily: FONTS.body,
-                  fontSize: "12px",
-                  lineHeight: 1.25,
-                  fontWeight: 400,
-                  color: COLORS.primaryTint,
-                }}
-              >
-                Admin
-              </span>
-            </span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-
-          <div
-            style={{
-              padding: "4px 12px",
-              borderRadius: "8px",
-              backgroundColor: COLORS.surfaceCard,
-              color: COLORS.primary,
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-              flexShrink: 0,
-            }}
-          >
-            <Hospital size={16} aria-hidden="true" />
-            <span
-              style={{
-                fontFamily: FONTS.headline,
-                fontSize: "12px",
-                lineHeight: "14px",
-                letterSpacing: "0.4px",
-                fontWeight: 600,
-              }}
-            >
-              NAVIRA
-            </span>
-          </div>
-        </div>
-      </header>
+      <EmrHeader />
 
       {/* Body Shell: Sidebar + Main Content */}
       <div style={{ display: "flex", flex: 1 }}>
         {/* Persistent Left Sidebar */}
         <aside
+          className="emr-sidebar-scroll"
           style={{
+            position: "fixed",
+            top: "68px",
+            left: 0,
+            bottom: 0,
+            zIndex: 4,
             width: sidebarCollapsed ? "72px" : "224px",
-            minHeight: "968px",
             flexShrink: 0,
             backgroundColor: COLORS.sidebarBg,
             color: COLORS.onSidebar,
@@ -506,6 +248,8 @@ export default function CrossConsultQueue({
             flexDirection: "column",
             justifyContent: "space-between",
             padding: "12px",
+            overflowY: "auto",
+            overflowX: "hidden",
             borderRight: `1px solid ${COLORS.sidebarBgDeep}`,
             boxSizing: "border-box",
             transition: "width 180ms cubic-bezier(0.2, 0, 0, 1)",
@@ -696,56 +440,33 @@ export default function CrossConsultQueue({
               })}
             </nav>
 
-            {!sidebarCollapsed && (
-              <div
-                style={{
-                  marginTop: "16px",
-                  paddingTop: "12px",
-                  borderTop: "1px solid rgba(255, 255, 255, 0.15)",
-                }}
-              >
-                <button
-                  type="button"
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "4px 8px",
-                    backgroundColor: "transparent",
-                    border: "none",
-                    color: COLORS.sidebarMuted,
-                    cursor: "pointer",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: FONTS.body,
-                      fontSize: "12px",
-                      lineHeight: "14px",
-                      letterSpacing: "0.4px",
-                      fontWeight: 600,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    REPORTS
-                  </span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-            )}
+            <EmrReportsMenu
+              activeNav={activeNav}
+              setActiveNav={setActiveNav}
+              hoveredNav={hoveredNav}
+              setHoveredNav={setHoveredNav}
+              navigate={navigate}
+            />
           </div>
         </aside>
 
         {/* Main Workspace */}
         <main
+          className="emr-sidebar-scroll"
           style={{
-            flex: 1,
+            position: "fixed",
+            top: "68px",
+            left: sidebarCollapsed ? "72px" : "224px",
+            right: 0,
+            bottom: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
             backgroundColor: COLORS.surface,
             display: "flex",
             flexDirection: "column",
             paddingBottom: "96px",
             minWidth: 0,
+            transition: "left 180ms cubic-bezier(0.2, 0, 0, 1)",
           }}
         >
           {/* Breadcrumb Bar */}
@@ -1338,39 +1059,6 @@ export default function CrossConsultQueue({
             )}
           </div>
         </main>
-      </div>
-
-      {/* Bottom-Right Floating IP Badge */}
-      <div
-        style={{
-          position: "fixed",
-          bottom: "16px",
-          right: "20px",
-          zIndex: 20,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "8px",
-          padding: "4px 12px",
-          borderRadius: "9999px",
-          backgroundColor: COLORS.surfaceCard,
-          border: `1px solid ${COLORS.outline}`,
-          boxShadow:
-            "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
-        }}
-      >
-        <Monitor size={14} color={COLORS.onSurfaceMuted} aria-hidden="true" />
-        <span
-          style={{
-            fontFamily: FONTS.mono,
-            fontSize: "12px",
-            lineHeight: "16px",
-            fontWeight: 500,
-            color: COLORS.onSurface,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          IP: 223.239.63.207
-        </span>
       </div>
     </div>
   );

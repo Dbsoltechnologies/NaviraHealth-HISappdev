@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { departments } from '../lib/frontdeskStore';
+import { departments } from '../../lib/frontdeskStore';
 const doctorsByDepartment = {
     'General Medicine': ['Dr. Nair', 'Dr. Rao'],
     Cardiology: ['Dr. Kapoor', 'Dr. Mehta'],

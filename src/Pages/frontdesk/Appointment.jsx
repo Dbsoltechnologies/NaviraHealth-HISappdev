@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { initialAppointments, type Appointment as BookedAppointment } from '../lib/frontdeskStore'
+import { initialAppointments, type Appointment as BookedAppointment } from '../../lib/frontdeskStore'
 
 interface AppointmentPageProps {
   onBack?: () => void

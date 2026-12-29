@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { departments } from '../lib/frontdeskStore';
+import { departments } from '../../lib/frontdeskStore';
 const genders = ['Female', 'Male', 'Other'];
 const visitTypes = ['New visit', 'Follow-up'];
 const bloodGroups = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Others'];

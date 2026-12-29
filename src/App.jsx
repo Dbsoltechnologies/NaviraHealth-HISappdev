@@ -8,21 +8,24 @@ import {
 } from "react-router-dom";
 
 import Login from "./Pages/Login";
-import SelectApplication from "./Pages/Selectapplication";
-import Welcome from "./Pages/Welcome";
+import SelectApplication from "./Pages/frontdesk/Selectapplication";
+import Welcome from "./Pages/frontdesk/Welcome";
 import EmrAdmin from "./Pages/emr/Emr admin";
 import PatientSearch from "./Pages/emr/patient-search";
 import CrossConsultQueue from "./Pages/emr/Cross Consult Queue";
 import Summary from "./Pages/emr/Summary";
-import ReceptionDashboard from "./Pages/ReceptionDashboard";
-import EncountersToday from "./Pages/EncountersToday";
-import NewPatient from "./Pages/newpatient";
-import AppointmentList from "./Pages/AppointmentList";
-import BookAppointment from "./Pages/BookAppointment";
-import Billing from "./Pages/billing";
-import OpVisit from "./Pages/opvisit";
-import PatientsPage from "./Pages/patients";
-import DoctorsPage from "./Pages/doctors";
+import OPBilling from "./Pages/emr/opbilling";
+import ConsultationRegister from "./Pages/emr/consult register";
+import PrescriptionRegister from "./Pages/emr/Prescription-register";
+import ReceptionDashboard from "./Pages/frontdesk/ReceptionDashboard";
+import EncountersToday from "./Pages/frontdesk/EncountersToday";
+import NewPatient from "./Pages/frontdesk/newpatient";
+import AppointmentList from "./Pages/frontdesk/AppointmentList";
+import BookAppointment from "./Pages/frontdesk/BookAppointment";
+import Billing from "./Pages/frontdesk/billing";
+import OpVisit from "./Pages/frontdesk/opvisit";
+import PatientsPage from "./Pages/frontdesk/patients";
+import DoctorsPage from "./Pages/frontdesk/doctors";
 import FrontOffice from "./Pages/FrontOffice";
 import { initialQueue, makeId, nextMrn, todayKey } from "./lib/frontdeskStore";
 
@@ -291,6 +294,9 @@ function App() {
         <Route path="/emr/patient-search" element={<PatientSearch />} />
         <Route path="/emr/cross-consult" element={<CrossConsultQueue />} />
         <Route path="/emr/summary" element={<Summary />} />
+        <Route path="/emr/op-billing" element={<OPBilling />} />
+        <Route path="/emr/consultation-register" element={<ConsultationRegister />} />
+        <Route path="/emr/prescription-register" element={<PrescriptionRegister />} />
 
         <Route
           path="/front-office"

@@ -1,0 +1,28 @@
+.emr-sidebar-scroll,
+.cr-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 203, 255, 0.5) transparent;
+  -ms-overflow-style: auto;
+}
+
+.emr-sidebar-scroll::-webkit-scrollbar,
+.cr-sidebar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.emr-sidebar-scroll::-webkit-scrollbar-track,
+.cr-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emr-sidebar-scroll::-webkit-scrollbar-thumb,
+.cr-sidebar::-webkit-scrollbar-thumb {
+  background-color: rgba(154, 203, 255, 0.5);
+  border-radius: 9999px;
+}
+
+.emr-sidebar-scroll::-webkit-scrollbar-thumb:hover,
+.cr-sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(154, 203, 255, 0.8);
+}
