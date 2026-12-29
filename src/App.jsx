@@ -10,6 +10,10 @@ import {
 import Login from "./Pages/Login";
 import SelectApplication from "./Pages/Selectapplication";
 import Welcome from "./Pages/Welcome";
+import EmrAdmin from "./Pages/emr/Emr admin";
+import PatientSearch from "./Pages/emr/patient-search";
+import CrossConsultQueue from "./Pages/emr/Cross Consult Queue";
+import Summary from "./Pages/emr/Summary";
 import ReceptionDashboard from "./Pages/ReceptionDashboard";
 import EncountersToday from "./Pages/EncountersToday";
 import NewPatient from "./Pages/newpatient";
@@ -92,6 +96,11 @@ function LoginPage() {
   const onLogin = async (userId, password) => {
     if (userId === "Admin" && password === "Admin@123") {
       navigate("/welcome");
+      return { userId };
+    }
+
+    if (userId === "emr" && password === "emr admin") {
+      navigate("/emr-admin");
       return { userId };
     }
 
@@ -277,6 +286,11 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/select-application" element={<SelectApplication />} />
+        <Route path="/emr" element={<EmrAdmin />} />
+        <Route path="/emr-admin" element={<EmrAdmin />} />
+        <Route path="/emr/patient-search" element={<PatientSearch />} />
+        <Route path="/emr/cross-consult" element={<CrossConsultQueue />} />
+        <Route path="/emr/summary" element={<Summary />} />
 
         <Route
           path="/front-office"

@@ -1,521 +1,423 @@
-import { useMemo, useState, type FormEvent } from 'react'
-
-interface BillingProps {
-  onBack?: () => void
+import { useMemo, useState } from 'react';
+const CONSULTATION_FEE = 1500;
+const ADMISSION_FEE_PER_DAY = 1000;
+function formatINR(value) {
+    return `₹${value.toLocaleString('en-IN')}`;
 }
-
-type BillStatus = 'Paid' | 'Pending' | 'Partial'
-type BillFilter = 'All' | BillStatus
-
-interface TreatmentItem {
-  description: string
-  qty: number
-  amount: number
+function formatSeedBill(seed) {
+    const admissionDays = seed.admissionDays ?? 0;
+    return {
+        ...seed,
+        consultationCharge: CONSULTATION_FEE,
+        admissionDays,
+        admissionCharge: admissionDays * ADMISSION_FEE_PER_DAY,
+        items: [
+            { description: 'Consultation', qty: 1, amount: CONSULTATION_FEE },
+            ...(admissionDays > 0
+                ? [
+                    {
+                        description: `Admission (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
+                        qty: 1,
+                        amount: admissionDays * ADMISSION_FEE_PER_DAY,
+                    },
+                ]
+                : []),
+            ...seed.items.filter((item) => !/consult/i.test(item.description) && !/admission/i.test(item.description)),
+        ],
+    };
 }
-
-interface BillRecord {
-  id: string
-  billNo: string
-  date: string
-  patient: string
-  mrn: string
-  age: number
-  gender: 'Male' | 'Female' | 'Other'
-  phone: string
-  address: string
-  department: string
-  doctor: string
-  visitType: string
-  diagnosis: string
-  symptoms: string
-  treatment: string
-  medicines: string
-  notes: string
-  service: string
-  consultationCharge: number
-  admissionDays: number
-  admissionCharge: number
-  fromDate?: string
-  toDate?: string
-  items: TreatmentItem[]
-  amount: number
-  paid: number
-  mode: 'Cash' | 'UPI' | 'Card' | 'Insurance' | '-'
-  status: BillStatus
-}
-
-const CONSULTATION_FEE = 1500
-const ADMISSION_FEE_PER_DAY = 1000
-
-type SeedBill = Omit<BillRecord, 'consultationCharge' | 'admissionDays' | 'admissionCharge'> & {
-  admissionDays?: number
-}
-
-function formatINR(value: number): string {
-  return `₹${value.toLocaleString('en-IN')}`
-}
-
-function formatSeedBill(seed: SeedBill): BillRecord {
-  const admissionDays = seed.admissionDays ?? 0
-  return {
-    ...seed,
-    consultationCharge: CONSULTATION_FEE,
-    admissionDays,
-    admissionCharge: admissionDays * ADMISSION_FEE_PER_DAY,
-    items: [
-      { description: 'Consultation', qty: 1, amount: CONSULTATION_FEE },
-      ...(admissionDays > 0
-        ? [
-            {
-              description: `Admission (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
-              qty: 1,
-              amount: admissionDays * ADMISSION_FEE_PER_DAY,
-            },
-          ]
-        : []),
-      ...seed.items.filter(
-        (item) =>
-          !/consult/i.test(item.description) && !/admission/i.test(item.description),
-      ),
-    ],
-  }
-}
-
-const seedBills: SeedBill[] = [
-  {
-    id: 'b-1',
-    billNo: 'BILL-1042',
-    date: '21 Apr 2026',
-    patient: 'Aarav Sharma',
-    mrn: 'MRN-24502',
-    age: 34,
+const seedBills = [
+    {
+        id: 'b-1',
+        billNo: 'BILL-1042',
+        date: '21 Apr 2026',
+        patient: 'Aarav Sharma',
+        mrn: 'MRN-24502',
+        age: 34,
+        gender: 'Male',
+        phone: '+91 98765 43210',
+        address: '12, MG Road, Bengaluru, Karnataka',
+        department: 'General Medicine',
+        doctor: 'Dr. Nair',
+        visitType: 'OP Consultation',
+        diagnosis: 'Upper respiratory tract infection',
+        symptoms: 'Fever, dry cough, sore throat, mild body ache (3 days)',
+        treatment: 'Clinical examination, vitals check, symptomatic treatment advised. Rest and hydration recommended.',
+        medicines: 'Paracetamol 500mg (1-0-1, 5 days), Cetirizine 10mg (0-0-1, 5 days), Cough syrup 10ml (1-1-1, 5 days)',
+        notes: 'Review after 5 days if symptoms persist. No known drug allergies.',
+        service: 'OP Consultation',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+        ],
+        amount: 1500,
+        paid: 1500,
+        mode: 'UPI',
+        status: 'Paid',
+    },
+    {
+        id: 'b-2',
+        billNo: 'BILL-1043',
+        date: '21 Apr 2026',
+        patient: 'Priya Menon',
+        mrn: 'MRN-24488',
+        age: 45,
+        gender: 'Female',
+        phone: '+91 91234 56780',
+        address: '44, Indiranagar, Bengaluru, Karnataka',
+        department: 'Cardiology',
+        doctor: 'Dr. Kapoor',
+        visitType: 'OP Consultation',
+        diagnosis: 'Chest discomfort - evaluation / suspected angina',
+        symptoms: 'Intermittent chest tightness on exertion, shortness of breath, fatigue',
+        treatment: 'ECG performed, cardiology consultation, blood pressure monitoring. Advised further echo and blood work.',
+        medicines: 'Aspirin 75mg (0-1-0, 30 days), Atorvastatin 10mg (0-0-1, 30 days)',
+        notes: 'Follow-up with echo report. Advised to avoid strenuous activity until review.',
+        service: 'ECG + Consultation',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+            { description: 'ECG', qty: 1, amount: 800 },
+            { description: 'Blood pressure monitoring', qty: 1, amount: 200 },
+        ],
+        amount: 2500,
+        paid: 0,
+        mode: '-',
+        status: 'Pending',
+    },
+    {
+        id: 'b-3',
+        billNo: 'BILL-1044',
+        date: '21 Apr 2026',
+        patient: 'Rohan Verma',
+        mrn: 'MRN-24504',
+        age: 28,
+        gender: 'Male',
+        phone: '+91 99887 66554',
+        address: '8, Whitefield Main Road, Bengaluru, Karnataka',
+        department: 'Orthopaedics',
+        doctor: 'Dr. Shah',
+        visitType: 'OP Consultation',
+        diagnosis: 'Right ankle sprain (Grade I)',
+        symptoms: 'Pain and swelling over right ankle after a fall, difficulty bearing weight',
+        treatment: 'X-Ray right ankle (AP/Lateral) done. No fracture detected. Crepe bandage applied, RICE protocol advised.',
+        medicines: 'Ibuprofen 400mg (1-0-1, 5 days), Omeprazole 20mg (1-0-0, 5 days)',
+        notes: 'Avoid weight bearing for 3 days. Physiotherapy review if pain persists after 1 week.',
+        service: 'X-Ray + Consultation',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+            { description: 'X-Ray ankle (AP/Lateral)', qty: 1, amount: 1700 },
+        ],
+        amount: 3200,
+        paid: 2000,
+        mode: 'Cash',
+        status: 'Partial',
+    },
+    {
+        id: 'b-4',
+        billNo: 'BILL-1045',
+        date: '21 Apr 2026',
+        patient: 'Fatima Khan',
+        mrn: 'MRN-24505',
+        age: 22,
+        gender: 'Female',
+        phone: '+91 90011 22334',
+        address: '21, JP Nagar 5th Phase, Bengaluru, Karnataka',
+        department: 'Dermatology',
+        doctor: 'Dr. Bose',
+        visitType: 'OP Consultation',
+        diagnosis: 'Allergic contact dermatitis',
+        symptoms: 'Itching and redness on both forearms, small rash patches (2 days)',
+        treatment: 'Skin examination done. Advised to avoid suspected allergen (new detergent). Topical treatment prescribed.',
+        medicines: 'Hydrocortisone cream 1% (apply twice daily, 7 days), Levocetirizine 5mg (0-0-1, 7 days)',
+        notes: 'Review if rash spreads or worsens. Patch test advised if recurrent.',
+        service: 'OP Consultation',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+        ],
+        amount: 1500,
+        paid: 1500,
+        mode: 'Card',
+        status: 'Paid',
+    },
+    {
+        id: 'b-5',
+        billNo: 'BILL-1046',
+        date: '21 Apr 2026',
+        patient: 'Vikram Rao',
+        mrn: 'MRN-24506',
+        age: 52,
+        gender: 'Male',
+        phone: '+91 95566 77889',
+        address: '77, Jayanagar 4th Block, Bengaluru, Karnataka',
+        department: 'Cardiology',
+        doctor: 'Dr. Mehta',
+        visitType: 'OP Consultation',
+        diagnosis: 'Hypertension follow-up / lipid profile review',
+        symptoms: 'Known hypertensive, routine follow-up. Occasional headache.',
+        treatment: 'Vitals checked (BP 150/95). Lab tests ordered: lipid profile, fasting blood sugar, HbA1c, creatinine.',
+        medicines: 'Amlodipine 5mg (1-0-0, continued), Telmisartan 40mg (1-0-0, continued)',
+        notes: 'Insurance pre-authorisation pending. Review with lab reports in 3 days.',
+        service: 'Lab Tests',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+            { description: 'Lipid profile', qty: 1, amount: 900 },
+            { description: 'Fasting blood sugar', qty: 1, amount: 150 },
+            { description: 'HbA1c', qty: 1, amount: 850 },
+            { description: 'Serum creatinine', qty: 1, amount: 300 },
+            { description: 'Sample collection charges', qty: 1, amount: 300 },
+        ],
+        fromDate: '2026-04-21',
+        toDate: '2026-04-22',
+        admissionDays: 2,
+        amount: 6500,
+        paid: 0,
+        mode: 'Insurance',
+        status: 'Pending',
+    },
+    {
+        id: 'b-6',
+        billNo: 'BILL-1047',
+        date: '21 Apr 2026',
+        patient: 'Sneha Patil',
+        mrn: 'MRN-24507',
+        age: 19,
+        gender: 'Female',
+        phone: '+91 94433 22110',
+        address: '5, HSR Layout Sector 2, Bengaluru, Karnataka',
+        department: 'ENT',
+        doctor: 'Dr. Rao',
+        visitType: 'OP Consultation',
+        diagnosis: 'Acute tonsillitis',
+        symptoms: 'Throat pain, difficulty swallowing, mild fever (2 days)',
+        treatment: 'Throat examination done. Tonsillar inflammation noted. Symptomatic treatment and antibiotics prescribed.',
+        medicines: 'Amoxicillin 500mg (1-0-1, 5 days), Paracetamol 500mg (1-0-1, 3 days), Betadine gargle (twice daily)',
+        notes: 'Drink warm fluids. Review if fever persists beyond 3 days.',
+        service: 'OP Consultation',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+        ],
+        amount: 1500,
+        paid: 1500,
+        mode: 'Cash',
+        status: 'Paid',
+    },
+    {
+        id: 'b-7',
+        billNo: 'BILL-1048',
+        date: '21 Apr 2026',
+        patient: 'Kiran Desai',
+        mrn: 'MRN-24391',
+        age: 61,
+        gender: 'Male',
+        phone: '+91 93322 11009',
+        address: '3, Malleshwaram, Bengaluru, Karnataka',
+        department: 'General Medicine',
+        doctor: 'Dr. Nair',
+        visitType: 'OP Procedure',
+        diagnosis: 'Minor wound - dressing and follow-up',
+        symptoms: 'Small laceration on left forearm, follow-up dressing required',
+        treatment: 'Wound cleaned and dressed. Tetanus toxoid given. Dressing changed and medication prescribed.',
+        medicines: 'Amoxicillin-Clavulanate 625mg (1-0-1, 5 days), Paracetamol 500mg (SOS)',
+        notes: 'Next dressing change after 2 days. Watch for signs of infection (redness, discharge, fever).',
+        service: 'Dressing + Medication',
+        items: [
+            { description: 'Consultation', qty: 1, amount: 1500 },
+            { description: 'Wound dressing', qty: 1, amount: 350 },
+        ],
+        amount: 1850,
+        paid: 1000,
+        mode: 'UPI',
+        status: 'Partial',
+    },
+];
+const initialBills = seedBills.map(formatSeedBill);
+const filters = ['All', 'Paid', 'Pending', 'Partial'];
+const statusClass = {
+    Paid: 'bill-chip bill-chip-paid',
+    Pending: 'bill-chip bill-chip-pending',
+    Partial: 'bill-chip bill-chip-partial',
+};
+const emptyForm = {
+    billNo: '',
+    date: '',
+    patient: '',
+    mrn: '',
+    age: '',
     gender: 'Male',
-    phone: '+91 98765 43210',
-    address: '12, MG Road, Bengaluru, Karnataka',
-    department: 'General Medicine',
-    doctor: 'Dr. Nair',
-    visitType: 'OP Consultation',
-    diagnosis: 'Upper respiratory tract infection',
-    symptoms: 'Fever, dry cough, sore throat, mild body ache (3 days)',
-    treatment: 'Clinical examination, vitals check, symptomatic treatment advised. Rest and hydration recommended.',
-    medicines: 'Paracetamol 500mg (1-0-1, 5 days), Cetirizine 10mg (0-0-1, 5 days), Cough syrup 10ml (1-1-1, 5 days)',
-    notes: 'Review after 5 days if symptoms persist. No known drug allergies.',
-    service: 'OP Consultation',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-    ],
-    amount: 1500,
-    paid: 1500,
-    mode: 'UPI',
-    status: 'Paid',
-  },
-  {
-    id: 'b-2',
-    billNo: 'BILL-1043',
-    date: '21 Apr 2026',
-    patient: 'Priya Menon',
-    mrn: 'MRN-24488',
-    age: 45,
-    gender: 'Female',
-    phone: '+91 91234 56780',
-    address: '44, Indiranagar, Bengaluru, Karnataka',
-    department: 'Cardiology',
-    doctor: 'Dr. Kapoor',
-    visitType: 'OP Consultation',
-    diagnosis: 'Chest discomfort - evaluation / suspected angina',
-    symptoms: 'Intermittent chest tightness on exertion, shortness of breath, fatigue',
-    treatment: 'ECG performed, cardiology consultation, blood pressure monitoring. Advised further echo and blood work.',
-    medicines: 'Aspirin 75mg (0-1-0, 30 days), Atorvastatin 10mg (0-0-1, 30 days)',
-    notes: 'Follow-up with echo report. Advised to avoid strenuous activity until review.',
-    service: 'ECG + Consultation',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-      { description: 'ECG', qty: 1, amount: 800 },
-      { description: 'Blood pressure monitoring', qty: 1, amount: 200 },
-    ],
-    amount: 2500,
-    paid: 0,
-    mode: '-',
-    status: 'Pending',
-  },
-  {
-    id: 'b-3',
-    billNo: 'BILL-1044',
-    date: '21 Apr 2026',
-    patient: 'Rohan Verma',
-    mrn: 'MRN-24504',
-    age: 28,
-    gender: 'Male',
-    phone: '+91 99887 66554',
-    address: '8, Whitefield Main Road, Bengaluru, Karnataka',
-    department: 'Orthopaedics',
-    doctor: 'Dr. Shah',
-    visitType: 'OP Consultation',
-    diagnosis: 'Right ankle sprain (Grade I)',
-    symptoms: 'Pain and swelling over right ankle after a fall, difficulty bearing weight',
-    treatment: 'X-Ray right ankle (AP/Lateral) done. No fracture detected. Crepe bandage applied, RICE protocol advised.',
-    medicines: 'Ibuprofen 400mg (1-0-1, 5 days), Omeprazole 20mg (1-0-0, 5 days)',
-    notes: 'Avoid weight bearing for 3 days. Physiotherapy review if pain persists after 1 week.',
-    service: 'X-Ray + Consultation',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-      { description: 'X-Ray ankle (AP/Lateral)', qty: 1, amount: 1700 },
-    ],
-    amount: 3200,
-    paid: 2000,
+    phone: '',
+    address: '',
+    consultationDoctor: '',
+    consultationDepartment: '',
+    consultationDate: '',
+    consultationNotes: '',
+    treatmentName: '',
+    treatmentDate: '',
+    treatmentDetails: '',
+    treatmentDoctor: '',
+    treatmentCharge: '0',
+    admissionType: '',
+    roomType: '',
+    fromDate: '',
+    toDate: '',
+    admissionNotes: '',
+    paid: '0',
     mode: 'Cash',
-    status: 'Partial',
-  },
-  {
-    id: 'b-4',
-    billNo: 'BILL-1045',
-    date: '21 Apr 2026',
-    patient: 'Fatima Khan',
-    mrn: 'MRN-24505',
-    age: 22,
-    gender: 'Female',
-    phone: '+91 90011 22334',
-    address: '21, JP Nagar 5th Phase, Bengaluru, Karnataka',
-    department: 'Dermatology',
-    doctor: 'Dr. Bose',
-    visitType: 'OP Consultation',
-    diagnosis: 'Allergic contact dermatitis',
-    symptoms: 'Itching and redness on both forearms, small rash patches (2 days)',
-    treatment: 'Skin examination done. Advised to avoid suspected allergen (new detergent). Topical treatment prescribed.',
-    medicines: 'Hydrocortisone cream 1% (apply twice daily, 7 days), Levocetirizine 5mg (0-0-1, 7 days)',
-    notes: 'Review if rash spreads or worsens. Patch test advised if recurrent.',
-    service: 'OP Consultation',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-    ],
-    amount: 1500,
-    paid: 1500,
-    mode: 'Card',
-    status: 'Paid',
-  },
-  {
-    id: 'b-5',
-    billNo: 'BILL-1046',
-    date: '21 Apr 2026',
-    patient: 'Vikram Rao',
-    mrn: 'MRN-24506',
-    age: 52,
-    gender: 'Male',
-    phone: '+91 95566 77889',
-    address: '77, Jayanagar 4th Block, Bengaluru, Karnataka',
-    department: 'Cardiology',
-    doctor: 'Dr. Mehta',
-    visitType: 'OP Consultation',
-    diagnosis: 'Hypertension follow-up / lipid profile review',
-    symptoms: 'Known hypertensive, routine follow-up. Occasional headache.',
-    treatment: 'Vitals checked (BP 150/95). Lab tests ordered: lipid profile, fasting blood sugar, HbA1c, creatinine.',
-    medicines: 'Amlodipine 5mg (1-0-0, continued), Telmisartan 40mg (1-0-0, continued)',
-    notes: 'Insurance pre-authorisation pending. Review with lab reports in 3 days.',
-    service: 'Lab Tests',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-      { description: 'Lipid profile', qty: 1, amount: 900 },
-      { description: 'Fasting blood sugar', qty: 1, amount: 150 },
-      { description: 'HbA1c', qty: 1, amount: 850 },
-      { description: 'Serum creatinine', qty: 1, amount: 300 },
-      { description: 'Sample collection charges', qty: 1, amount: 300 },
-    ],
-    fromDate: '2026-04-21',
-    toDate: '2026-04-22',
-    admissionDays: 2,
-    amount: 6500,
-    paid: 0,
-    mode: 'Insurance',
     status: 'Pending',
-  },
-  {
-    id: 'b-6',
-    billNo: 'BILL-1047',
-    date: '21 Apr 2026',
-    patient: 'Sneha Patil',
-    mrn: 'MRN-24507',
-    age: 19,
-    gender: 'Female',
-    phone: '+91 94433 22110',
-    address: '5, HSR Layout Sector 2, Bengaluru, Karnataka',
-    department: 'ENT',
-    doctor: 'Dr. Rao',
-    visitType: 'OP Consultation',
-    diagnosis: 'Acute tonsillitis',
-    symptoms: 'Throat pain, difficulty swallowing, mild fever (2 days)',
-    treatment: 'Throat examination done. Tonsillar inflammation noted. Symptomatic treatment and antibiotics prescribed.',
-    medicines: 'Amoxicillin 500mg (1-0-1, 5 days), Paracetamol 500mg (1-0-1, 3 days), Betadine gargle (twice daily)',
-    notes: 'Drink warm fluids. Review if fever persists beyond 3 days.',
-    service: 'OP Consultation',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-    ],
-    amount: 1500,
-    paid: 1500,
-    mode: 'Cash',
-    status: 'Paid',
-  },
-  {
-    id: 'b-7',
-    billNo: 'BILL-1048',
-    date: '21 Apr 2026',
-    patient: 'Kiran Desai',
-    mrn: 'MRN-24391',
-    age: 61,
-    gender: 'Male',
-    phone: '+91 93322 11009',
-    address: '3, Malleshwaram, Bengaluru, Karnataka',
-    department: 'General Medicine',
-    doctor: 'Dr. Nair',
-    visitType: 'OP Procedure',
-    diagnosis: 'Minor wound - dressing and follow-up',
-    symptoms: 'Small laceration on left forearm, follow-up dressing required',
-    treatment: 'Wound cleaned and dressed. Tetanus toxoid given. Dressing changed and medication prescribed.',
-    medicines: 'Amoxicillin-Clavulanate 625mg (1-0-1, 5 days), Paracetamol 500mg (SOS)',
-    notes: 'Next dressing change after 2 days. Watch for signs of infection (redness, discharge, fever).',
-    service: 'Dressing + Medication',
-    items: [
-      { description: 'Consultation', qty: 1, amount: 1500 },
-      { description: 'Wound dressing', qty: 1, amount: 350 },
-    ],
-    amount: 1850,
-    paid: 1000,
-    mode: 'UPI',
-    status: 'Partial',
-  },
-]
-
-const initialBills: BillRecord[] = seedBills.map(formatSeedBill)
-
-const filters: BillFilter[] = ['All', 'Paid', 'Pending', 'Partial']
-
-const statusClass: Record<BillStatus, string> = {
-  Paid: 'bill-chip bill-chip-paid',
-  Pending: 'bill-chip bill-chip-pending',
-  Partial: 'bill-chip bill-chip-partial',
+};
+function todayDisplayDate() {
+    return new Date().toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    });
 }
-
-interface FormState {
-  billNo: string
-  date: string
-  patient: string
-  mrn: string
-  age: string
-  gender: BillRecord['gender']
-  phone: string
-  address: string
-  consultationDoctor: string
-  consultationDepartment: string
-  consultationDate: string
-  consultationNotes: string
-  treatmentName: string
-  treatmentDate: string
-  treatmentDetails: string
-  treatmentDoctor: string
-  treatmentCharge: string
-  admissionType: string
-  roomType: string
-  fromDate: string
-  toDate: string
-  admissionNotes: string
-  paid: string
-  mode: BillRecord['mode']
-  status: BillStatus
+function daysBetweenDates(fromDate, toDate) {
+    if (!fromDate || !toDate)
+        return 0;
+    const from = new Date(fromDate);
+    const to = new Date(toDate);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()))
+        return 0;
+    const diff = Math.ceil((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+    return diff > 0 ? diff : 0;
 }
-
-const emptyForm: FormState = {
-  billNo: '',
-  date: '',
-  patient: '',
-  mrn: '',
-  age: '',
-  gender: 'Male',
-  phone: '',
-  address: '',
-  consultationDoctor: '',
-  consultationDepartment: '',
-  consultationDate: '',
-  consultationNotes: '',
-  treatmentName: '',
-  treatmentDate: '',
-  treatmentDetails: '',
-  treatmentDoctor: '',
-  treatmentCharge: '0',
-  admissionType: '',
-  roomType: '',
-  fromDate: '',
-  toDate: '',
-  admissionNotes: '',
-  paid: '0',
-  mode: 'Cash',
-  status: 'Pending',
-}
-
-function todayDisplayDate(): string {
-  return new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function daysBetweenDates(fromDate: string, toDate: string): number {
-  if (!fromDate || !toDate) return 0
-  const from = new Date(fromDate)
-  const to = new Date(toDate)
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 0
-  const diff = Math.ceil((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000)) + 1
-  return diff > 0 ? diff : 0
-}
-
-export default function Billing({ onBack }: BillingProps) {
-  const [bills, setBills] = useState<BillRecord[]>(initialBills)
-  const [filter, setFilter] = useState<BillFilter>('All')
-  const [query, setQuery] = useState('')
-  const [selectedBill, setSelectedBill] = useState<BillRecord | null>(null)
-  const [showCreate, setShowCreate] = useState(false)
-  const [form, setForm] = useState<FormState>(() => ({
-    ...emptyForm,
-    date: todayDisplayDate(),
-    billNo: `BILL-${1050 + initialBills.length}`,
-    mrn: `MRN-${24500 + initialBills.length + 1}`,
-  }))
-  const [formError, setFormError] = useState('')
-
-  const totalCollection = bills.reduce((sum, bill) => sum + bill.paid, 0)
-  const pendingAmount = bills.reduce((sum, bill) => sum + (bill.amount - bill.paid), 0)
-  const pendingCount = bills.filter((bill) => bill.status !== 'Paid').length
-
-  const filteredBills = useMemo(() => {
-    const search = query.trim().toLowerCase()
-    return bills.filter((bill) => {
-      const matchesFilter = filter === 'All' || bill.status === filter
-      const matchesSearch =
-        search === '' ||
-        bill.patient.toLowerCase().includes(search) ||
-        bill.mrn.toLowerCase().includes(search) ||
-        bill.billNo.toLowerCase().includes(search) ||
-        bill.department.toLowerCase().includes(search)
-      return matchesFilter && matchesSearch
-    })
-  }, [filter, query, bills])
-
-  const handlePrint = () => {
-    window.print()
-  }
-
-  const setFormField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((current) => ({ ...current, [key]: value }))
-  }
-
-  const consultationCharge = CONSULTATION_FEE
-  const treatmentCharge = Math.max(Number(form.treatmentCharge) || 0, 0)
-  const hasAdmissionDates = Boolean(form.fromDate || form.toDate)
-  const admissionDays = hasAdmissionDates ? daysBetweenDates(form.fromDate, form.toDate) : 0
-  const admissionCharge = admissionDays * ADMISSION_FEE_PER_DAY
-  const formTotal = consultationCharge + treatmentCharge + admissionCharge
-  const formPaid = Math.max(Number(form.paid) || 0, 0)
-  const formBalance = Math.max(formTotal - formPaid, 0)
-
-  const openCreate = () => {
-    setForm({
-      ...emptyForm,
-      date: todayDisplayDate(),
-      billNo: `BILL-${1050 + bills.length}`,
-      mrn: `MRN-${24500 + bills.length + 1}`,
-    })
-    setFormError('')
-    setSelectedBill(null)
-    setShowCreate(true)
-  }
-
-  const submitNewBill = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!form.patient.trim() || !form.mrn.trim()) {
-      setFormError('Patient name and MRN are required.')
-      return
-    }
-    if (hasAdmissionDates && (!form.fromDate || !form.toDate)) {
-      setFormError('Select both admission from date and to date.')
-      return
-    }
-    if (hasAdmissionDates && admissionDays === 0) {
-      setFormError('Admission to date must be on or after from date.')
-      return
-    }
-    const amount = formTotal
-    const paid = Math.min(formPaid, amount)
-    const status: BillStatus = paid === 0 ? 'Pending' : paid >= amount ? 'Paid' : 'Partial'
-    const items: TreatmentItem[] = []
-    if (consultationCharge > 0) {
-      items.push({
-        description: `Consultation${form.consultationDoctor ? ` · ${form.consultationDoctor.trim()}` : ''}`,
-        qty: 1,
-        amount: consultationCharge,
-      })
-    }
-    if (treatmentCharge > 0) {
-      items.push({
-        description: `Treatment${form.treatmentName ? ` · ${form.treatmentName.trim()}` : ''}`,
-        qty: 1,
-        amount: treatmentCharge,
-      })
-    }
-    if (admissionCharge > 0) {
-      items.push({
-        description: `Admission${form.admissionType ? ` · ${form.admissionType.trim()}` : ''} (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
-        qty: 1,
-        amount: admissionCharge,
-      })
-    }
-    const visitType = admissionDays > 0 ? 'Admission' : 'OP Consultation'
-    const serviceParts = [
-      form.consultationDepartment.trim(),
-      form.treatmentName.trim(),
-      admissionDays > 0 ? form.admissionType.trim() : '',
-    ].filter(Boolean)
-    const record: BillRecord = {
-      id: `b-${Date.now()}`,
-      billNo: form.billNo.trim() || `BILL-${1050 + bills.length}`,
-      date: form.date.trim() || todayDisplayDate(),
-      patient: form.patient.trim(),
-      mrn: form.mrn.trim(),
-      age: Number(form.age) || 0,
-      gender: form.gender,
-      phone: form.phone.trim(),
-      address: form.address.trim(),
-      department: form.consultationDepartment.trim(),
-      doctor: form.consultationDoctor.trim() || form.treatmentDoctor.trim(),
-      visitType,
-      diagnosis: form.treatmentName.trim(),
-      symptoms: form.consultationNotes.trim(),
-      treatment: form.treatmentDetails.trim(),
-      medicines: form.admissionNotes.trim(),
-      notes: [
-        `Consultation charge: ${formatINR(consultationCharge)}`,
-        `Treatment charge: ${formatINR(treatmentCharge)}`,
-        `Admission: ${formatINR(ADMISSION_FEE_PER_DAY)}/day × ${admissionDays} day${admissionDays === 1 ? '' : 's'} (${form.fromDate || '-'} to ${form.toDate || '-'}) = ${formatINR(admissionCharge)}`,
-      ].join(' · '),
-      service: serviceParts.join(' + ') || visitType,
-      consultationCharge,
-      admissionDays,
-      admissionCharge,
-      fromDate: admissionDays > 0 ? form.fromDate : undefined,
-      toDate: admissionDays > 0 ? form.toDate : undefined,
-      items,
-      amount,
-      paid,
-      mode: form.mode,
-      status,
-    }
-    setBills((current) => [record, ...current])
-    setShowCreate(false)
-    setFormError('')
-    setSelectedBill(record)
-  }
-
-  return (
-    <div className={selectedBill ? 'bill-page bill-modal-open' : 'bill-page'}>
+export default function Billing({ onBack }) {
+    const [bills, setBills] = useState(initialBills);
+    const [filter, setFilter] = useState('All');
+    const [query, setQuery] = useState('');
+    const [selectedBill, setSelectedBill] = useState(null);
+    const [showCreate, setShowCreate] = useState(false);
+    const [form, setForm] = useState(() => ({
+        ...emptyForm,
+        date: todayDisplayDate(),
+        billNo: `BILL-${1050 + initialBills.length}`,
+        mrn: `MRN-${24500 + initialBills.length + 1}`,
+    }));
+    const [formError, setFormError] = useState('');
+    const totalCollection = bills.reduce((sum, bill) => sum + bill.paid, 0);
+    const pendingAmount = bills.reduce((sum, bill) => sum + (bill.amount - bill.paid), 0);
+    const pendingCount = bills.filter((bill) => bill.status !== 'Paid').length;
+    const filteredBills = useMemo(() => {
+        const search = query.trim().toLowerCase();
+        return bills.filter((bill) => {
+            const matchesFilter = filter === 'All' || bill.status === filter;
+            const matchesSearch = search === '' ||
+                bill.patient.toLowerCase().includes(search) ||
+                bill.mrn.toLowerCase().includes(search) ||
+                bill.billNo.toLowerCase().includes(search) ||
+                bill.department.toLowerCase().includes(search);
+            return matchesFilter && matchesSearch;
+        });
+    }, [filter, query, bills]);
+    const handlePrint = () => {
+        window.print();
+    };
+    const setFormField = (key, value) => {
+        setForm((current) => ({ ...current, [key]: value }));
+    };
+    const consultationCharge = CONSULTATION_FEE;
+    const treatmentCharge = Math.max(Number(form.treatmentCharge) || 0, 0);
+    const hasAdmissionDates = Boolean(form.fromDate || form.toDate);
+    const admissionDays = hasAdmissionDates ? daysBetweenDates(form.fromDate, form.toDate) : 0;
+    const admissionCharge = admissionDays * ADMISSION_FEE_PER_DAY;
+    const formTotal = consultationCharge + treatmentCharge + admissionCharge;
+    const formPaid = Math.max(Number(form.paid) || 0, 0);
+    const formBalance = Math.max(formTotal - formPaid, 0);
+    const openCreate = () => {
+        setForm({
+            ...emptyForm,
+            date: todayDisplayDate(),
+            billNo: `BILL-${1050 + bills.length}`,
+            mrn: `MRN-${24500 + bills.length + 1}`,
+        });
+        setFormError('');
+        setSelectedBill(null);
+        setShowCreate(true);
+    };
+    const submitNewBill = (event) => {
+        event.preventDefault();
+        if (!form.patient.trim() || !form.mrn.trim()) {
+            setFormError('Patient name and MRN are required.');
+            return;
+        }
+        if (hasAdmissionDates && (!form.fromDate || !form.toDate)) {
+            setFormError('Select both admission from date and to date.');
+            return;
+        }
+        if (hasAdmissionDates && admissionDays === 0) {
+            setFormError('Admission to date must be on or after from date.');
+            return;
+        }
+        const amount = formTotal;
+        const paid = Math.min(formPaid, amount);
+        const status = paid === 0 ? 'Pending' : paid >= amount ? 'Paid' : 'Partial';
+        const items = [];
+        if (consultationCharge > 0) {
+            items.push({
+                description: `Consultation${form.consultationDoctor ? ` · ${form.consultationDoctor.trim()}` : ''}`,
+                qty: 1,
+                amount: consultationCharge,
+            });
+        }
+        if (treatmentCharge > 0) {
+            items.push({
+                description: `Treatment${form.treatmentName ? ` · ${form.treatmentName.trim()}` : ''}`,
+                qty: 1,
+                amount: treatmentCharge,
+            });
+        }
+        if (admissionCharge > 0) {
+            items.push({
+                description: `Admission${form.admissionType ? ` · ${form.admissionType.trim()}` : ''} (${admissionDays} day${admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)})`,
+                qty: 1,
+                amount: admissionCharge,
+            });
+        }
+        const visitType = admissionDays > 0 ? 'Admission' : 'OP Consultation';
+        const serviceParts = [
+            form.consultationDepartment.trim(),
+            form.treatmentName.trim(),
+            admissionDays > 0 ? form.admissionType.trim() : '',
+        ].filter(Boolean);
+        const record = {
+            id: `b-${Date.now()}`,
+            billNo: form.billNo.trim() || `BILL-${1050 + bills.length}`,
+            date: form.date.trim() || todayDisplayDate(),
+            patient: form.patient.trim(),
+            mrn: form.mrn.trim(),
+            age: Number(form.age) || 0,
+            gender: form.gender,
+            phone: form.phone.trim(),
+            address: form.address.trim(),
+            department: form.consultationDepartment.trim(),
+            doctor: form.consultationDoctor.trim() || form.treatmentDoctor.trim(),
+            visitType,
+            diagnosis: form.treatmentName.trim(),
+            symptoms: form.consultationNotes.trim(),
+            treatment: form.treatmentDetails.trim(),
+            medicines: form.admissionNotes.trim(),
+            notes: [
+                `Consultation charge: ${formatINR(consultationCharge)}`,
+                `Treatment charge: ${formatINR(treatmentCharge)}`,
+                `Admission: ${formatINR(ADMISSION_FEE_PER_DAY)}/day × ${admissionDays} day${admissionDays === 1 ? '' : 's'} (${form.fromDate || '-'} to ${form.toDate || '-'}) = ${formatINR(admissionCharge)}`,
+            ].join(' · '),
+            service: serviceParts.join(' + ') || visitType,
+            consultationCharge,
+            admissionDays,
+            admissionCharge,
+            fromDate: admissionDays > 0 ? form.fromDate : undefined,
+            toDate: admissionDays > 0 ? form.toDate : undefined,
+            items,
+            amount,
+            paid,
+            mode: form.mode,
+            status,
+        };
+        setBills((current) => [record, ...current]);
+        setShowCreate(false);
+        setFormError('');
+        setSelectedBill(record);
+    };
+    return (<div className={selectedBill ? 'bill-page bill-modal-open' : 'bill-page'}>
       <style>{styles}</style>
 
       <header className="bill-header">
@@ -524,11 +426,9 @@ export default function Billing({ onBack }: BillingProps) {
           <h1 className="bill-title">Billing</h1>
           <p className="bill-subtitle">Manage patient bills and payment status.</p>
         </div>
-        {onBack && (
-          <button type="button" className="bill-back" onClick={onBack}>
+        {onBack && (<button type="button" className="bill-back" onClick={onBack}>
             Back to dashboard
-          </button>
-        )}
+          </button>)}
       </header>
 
       <section className="bill-stats" aria-label="Billing summary">
@@ -567,40 +467,16 @@ export default function Billing({ onBack }: BillingProps) {
 
         <div className="bill-toolbar">
           <div className="bill-search">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m21 21-4.35-4.35" />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m21 21-4.35-4.35"/>
             </svg>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search patient, MRN or bill no."
-              aria-label="Search bills"
-            />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search patient, MRN or bill no." aria-label="Search bills"/>
           </div>
           <div className="bill-tabs" role="tablist" aria-label="Filter bills">
-            {filters.map((option) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filter === option}
-                className={filter === option ? 'bill-tab active' : 'bill-tab'}
-                key={option}
-                onClick={() => setFilter(option)}
-              >
+            {filters.map((option) => (<button type="button" role="tab" aria-selected={filter === option} className={filter === option ? 'bill-tab active' : 'bill-tab'} key={option} onClick={() => setFilter(option)}>
                 {option}
-              </button>
-            ))}
+              </button>))}
           </div>
         </div>
 
@@ -622,9 +498,8 @@ export default function Billing({ onBack }: BillingProps) {
             </thead>
             <tbody>
               {filteredBills.map((bill) => {
-                const balance = bill.amount - bill.paid
-                return (
-                  <tr key={bill.id}>
+            const balance = bill.amount - bill.paid;
+            return (<tr key={bill.id}>
                     <td>
                       <div className="bill-no">{bill.billNo}</div>
                       <div className="bill-muted">{bill.date}</div>
@@ -645,31 +520,23 @@ export default function Billing({ onBack }: BillingProps) {
                       <span className={statusClass[bill.status]}>{bill.status}</span>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="bill-view-btn"
-                        onClick={() => setSelectedBill(bill)}
-                      >
+                      <button type="button" className="bill-view-btn" onClick={() => setSelectedBill(bill)}>
                         View
                       </button>
                     </td>
-                  </tr>
-                )
-              })}
-              {filteredBills.length === 0 && (
-                <tr>
+                  </tr>);
+        })}
+              {filteredBills.length === 0 && (<tr>
                   <td colSpan={10} className="bill-empty">
                     No bills match this view.
                   </td>
-                </tr>
-              )}
+                </tr>)}
             </tbody>
           </table>
         </div>
       </section>
 
-      {showCreate && (
-        <div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Create new bill">
+      {showCreate && (<div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Create new bill">
           <div className="bill-modal">
             <div className="bill-modal-top">
               <div>
@@ -677,12 +544,7 @@ export default function Billing({ onBack }: BillingProps) {
                 <h2 className="bill-modal-title">Create New Bill</h2>
                 <p className="bill-modal-sub">Enter consultation, treatment and admission details with charges.</p>
               </div>
-              <button
-                type="button"
-                className="bill-close"
-                onClick={() => setShowCreate(false)}
-                aria-label="Close"
-              >
+              <button type="button" className="bill-close" onClick={() => setShowCreate(false)} aria-label="Close">
                 ×
               </button>
             </div>
@@ -693,20 +555,11 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field">
                     Bill No.
-                    <input
-                      value={form.billNo}
-                      onChange={(event) => setFormField('billNo', event.target.value)}
-                      required
-                    />
+                    <input value={form.billNo} onChange={(event) => setFormField('billNo', event.target.value)} required/>
                   </label>
                   <label className="bill-field">
                     Date
-                    <input
-                      value={form.date}
-                      onChange={(event) => setFormField('date', event.target.value)}
-                      placeholder="e.g. 21 Apr 2026"
-                      required
-                    />
+                    <input value={form.date} onChange={(event) => setFormField('date', event.target.value)} placeholder="e.g. 21 Apr 2026" required/>
                   </label>
                 </div>
               </section>
@@ -716,40 +569,19 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field bill-field-wide">
                     Patient Name
-                    <input
-                      value={form.patient}
-                      onChange={(event) => setFormField('patient', event.target.value)}
-                      placeholder="Enter full name"
-                      required
-                    />
+                    <input value={form.patient} onChange={(event) => setFormField('patient', event.target.value)} placeholder="Enter full name" required/>
                   </label>
                   <label className="bill-field">
                     MRN
-                    <input
-                      value={form.mrn}
-                      onChange={(event) => setFormField('mrn', event.target.value)}
-                      placeholder="e.g. MRN-24508"
-                      required
-                    />
+                    <input value={form.mrn} onChange={(event) => setFormField('mrn', event.target.value)} placeholder="e.g. MRN-24508" required/>
                   </label>
                   <label className="bill-field">
                     Age
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.age}
-                      onChange={(event) => setFormField('age', event.target.value)}
-                      placeholder="Years"
-                    />
+                    <input type="number" min="0" value={form.age} onChange={(event) => setFormField('age', event.target.value)} placeholder="Years"/>
                   </label>
                   <label className="bill-field">
                     Gender
-                    <select
-                      value={form.gender}
-                      onChange={(event) =>
-                        setFormField('gender', event.target.value as BillRecord['gender'])
-                      }
-                    >
+                    <select value={form.gender} onChange={(event) => setFormField('gender', event.target.value)}>
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
                       <option value="Other">Other</option>
@@ -757,19 +589,11 @@ export default function Billing({ onBack }: BillingProps) {
                   </label>
                   <label className="bill-field">
                     Phone
-                    <input
-                      value={form.phone}
-                      onChange={(event) => setFormField('phone', event.target.value)}
-                      placeholder="e.g. +91 98765 43210"
-                    />
+                    <input value={form.phone} onChange={(event) => setFormField('phone', event.target.value)} placeholder="e.g. +91 98765 43210"/>
                   </label>
                   <label className="bill-field bill-field-wide">
                     Address
-                    <input
-                      value={form.address}
-                      onChange={(event) => setFormField('address', event.target.value)}
-                      placeholder="Enter address"
-                    />
+                    <input value={form.address} onChange={(event) => setFormField('address', event.target.value)} placeholder="Enter address"/>
                   </label>
                 </div>
               </section>
@@ -779,40 +603,23 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field">
                     Consulting Doctor
-                    <input
-                      value={form.consultationDoctor}
-                      onChange={(event) => setFormField('consultationDoctor', event.target.value)}
-                      placeholder="e.g. Dr. Nair"
-                    />
+                    <input value={form.consultationDoctor} onChange={(event) => setFormField('consultationDoctor', event.target.value)} placeholder="e.g. Dr. Nair"/>
                   </label>
                   <label className="bill-field">
                     Department
-                    <input
-                      value={form.consultationDepartment}
-                      onChange={(event) => setFormField('consultationDepartment', event.target.value)}
-                      placeholder="e.g. General Medicine"
-                    />
+                    <input value={form.consultationDepartment} onChange={(event) => setFormField('consultationDepartment', event.target.value)} placeholder="e.g. General Medicine"/>
                   </label>
                   <label className="bill-field">
                     Consultation Date
-                    <input
-                      value={form.consultationDate}
-                      onChange={(event) => setFormField('consultationDate', event.target.value)}
-                      placeholder="e.g. 21 Apr 2026"
-                    />
+                    <input value={form.consultationDate} onChange={(event) => setFormField('consultationDate', event.target.value)} placeholder="e.g. 21 Apr 2026"/>
                   </label>
                   <label className="bill-field bill-field-wide">
                     Consultation Notes / Symptoms
-                    <textarea
-                      rows={2}
-                      value={form.consultationNotes}
-                      onChange={(event) => setFormField('consultationNotes', event.target.value)}
-                      placeholder="Describe symptoms and consultation findings"
-                    />
+                    <textarea rows={2} value={form.consultationNotes} onChange={(event) => setFormField('consultationNotes', event.target.value)} placeholder="Describe symptoms and consultation findings"/>
                   </label>
                   <label className="bill-field">
                     Consultation Amount (Fixed)
-                    <input type="text" value={formatINR(CONSULTATION_FEE)} readOnly />
+                    <input type="text" value={formatINR(CONSULTATION_FEE)} readOnly/>
                   </label>
                 </div>
               </section>
@@ -822,45 +629,23 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field">
                     Treatment / Procedure
-                    <input
-                      value={form.treatmentName}
-                      onChange={(event) => setFormField('treatmentName', event.target.value)}
-                      placeholder="e.g. Wound dressing, ECG, Lab tests"
-                    />
+                    <input value={form.treatmentName} onChange={(event) => setFormField('treatmentName', event.target.value)} placeholder="e.g. Wound dressing, ECG, Lab tests"/>
                   </label>
                   <label className="bill-field">
                     Treatment Date
-                    <input
-                      value={form.treatmentDate}
-                      onChange={(event) => setFormField('treatmentDate', event.target.value)}
-                      placeholder="e.g. 21 Apr 2026"
-                    />
+                    <input value={form.treatmentDate} onChange={(event) => setFormField('treatmentDate', event.target.value)} placeholder="e.g. 21 Apr 2026"/>
                   </label>
                   <label className="bill-field">
                     Treating Doctor
-                    <input
-                      value={form.treatmentDoctor}
-                      onChange={(event) => setFormField('treatmentDoctor', event.target.value)}
-                      placeholder="e.g. Dr. Shah"
-                    />
+                    <input value={form.treatmentDoctor} onChange={(event) => setFormField('treatmentDoctor', event.target.value)} placeholder="e.g. Dr. Shah"/>
                   </label>
                   <label className="bill-field bill-field-wide">
                     Treatment Details / Medicines
-                    <textarea
-                      rows={2}
-                      value={form.treatmentDetails}
-                      onChange={(event) => setFormField('treatmentDetails', event.target.value)}
-                      placeholder="Describe procedure, treatment given and medicines prescribed"
-                    />
+                    <textarea rows={2} value={form.treatmentDetails} onChange={(event) => setFormField('treatmentDetails', event.target.value)} placeholder="Describe procedure, treatment given and medicines prescribed"/>
                   </label>
                   <label className="bill-field">
                     Treatment Amount
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.treatmentCharge}
-                      onChange={(event) => setFormField('treatmentCharge', event.target.value)}
-                    />
+                    <input type="number" min="0" value={form.treatmentCharge} onChange={(event) => setFormField('treatmentCharge', event.target.value)}/>
                   </label>
                 </div>
               </section>
@@ -873,52 +658,31 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field">
                     From Date
-                    <input
-                      type="date"
-                      value={form.fromDate}
-                      onChange={(event) => setFormField('fromDate', event.target.value)}
-                    />
+                    <input type="date" value={form.fromDate} onChange={(event) => setFormField('fromDate', event.target.value)}/>
                   </label>
                   <label className="bill-field">
                     To Date
-                    <input
-                      type="date"
-                      value={form.toDate}
-                      onChange={(event) => setFormField('toDate', event.target.value)}
-                    />
+                    <input type="date" value={form.toDate} onChange={(event) => setFormField('toDate', event.target.value)}/>
                   </label>
                   <label className="bill-field">
                     Number of Days
-                    <input type="text" value={admissionDays || ''} readOnly placeholder="Auto" />
+                    <input type="text" value={admissionDays || ''} readOnly placeholder="Auto"/>
                   </label>
                   <label className="bill-field">
                     Admission Amount ({formatINR(ADMISSION_FEE_PER_DAY)} per day)
-                    <input type="text" readOnly value={formatINR(admissionCharge)} />
+                    <input type="text" readOnly value={formatINR(admissionCharge)}/>
                   </label>
                   <label className="bill-field">
                     Admission Type
-                    <input
-                      value={form.admissionType}
-                      onChange={(event) => setFormField('admissionType', event.target.value)}
-                      placeholder="e.g. IPD / Day care / Observation"
-                    />
+                    <input value={form.admissionType} onChange={(event) => setFormField('admissionType', event.target.value)} placeholder="e.g. IPD / Day care / Observation"/>
                   </label>
                   <label className="bill-field">
                     Room Type
-                    <input
-                      value={form.roomType}
-                      onChange={(event) => setFormField('roomType', event.target.value)}
-                      placeholder="e.g. General ward / Private room"
-                    />
+                    <input value={form.roomType} onChange={(event) => setFormField('roomType', event.target.value)} placeholder="e.g. General ward / Private room"/>
                   </label>
                   <label className="bill-field bill-field-wide">
                     Admission Notes
-                    <textarea
-                      rows={2}
-                      value={form.admissionNotes}
-                      onChange={(event) => setFormField('admissionNotes', event.target.value)}
-                      placeholder="Ward, room, nursing care or other admission notes"
-                    />
+                    <textarea rows={2} value={form.admissionNotes} onChange={(event) => setFormField('admissionNotes', event.target.value)} placeholder="Ward, room, nursing care or other admission notes"/>
                   </label>
                 </div>
               </section>
@@ -928,21 +692,11 @@ export default function Billing({ onBack }: BillingProps) {
                 <div className="bill-form-grid">
                   <label className="bill-field">
                     Amount Paid Now
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.paid}
-                      onChange={(event) => setFormField('paid', event.target.value)}
-                    />
+                    <input type="number" min="0" value={form.paid} onChange={(event) => setFormField('paid', event.target.value)}/>
                   </label>
                   <label className="bill-field">
                     Payment Mode
-                    <select
-                      value={form.mode}
-                      onChange={(event) =>
-                        setFormField('mode', event.target.value as BillRecord['mode'])
-                      }
-                    >
+                    <select value={form.mode} onChange={(event) => setFormField('mode', event.target.value)}>
                       <option value="Cash">Cash</option>
                       <option value="UPI">UPI</option>
                       <option value="Card">Card</option>
@@ -982,21 +736,15 @@ export default function Billing({ onBack }: BillingProps) {
                 <button type="submit" className="bill-print-btn">
                   Create Bill
                 </button>
-                <button
-                  type="button"
-                  className="bill-back"
-                  onClick={() => setShowCreate(false)}
-                >
+                <button type="button" className="bill-back" onClick={() => setShowCreate(false)}>
                   Cancel
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>)}
 
-      {selectedBill && (
-        <div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Bill details">
+      {selectedBill && (<div className="bill-modal-overlay" role="dialog" aria-modal="true" aria-label="Bill details">
           <div className="bill-modal">
             <div className="bill-modal-top">
               <div>
@@ -1008,12 +756,7 @@ export default function Billing({ onBack }: BillingProps) {
               </div>
               <div className="bill-modal-top-right">
                 <span className={statusClass[selectedBill.status]}>{selectedBill.status}</span>
-                <button
-                  type="button"
-                  className="bill-close"
-                  onClick={() => setSelectedBill(null)}
-                  aria-label="Close"
-                >
+                <button type="button" className="bill-close" onClick={() => setSelectedBill(null)} aria-label="Close">
                   ×
                 </button>
               </div>
@@ -1079,8 +822,8 @@ export default function Billing({ onBack }: BillingProps) {
                     <span className="bill-detail-label">Admission</span>
                     <span className="bill-detail-value">
                       {selectedBill.admissionDays > 0
-                        ? `${selectedBill.admissionDays} day${selectedBill.admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)}${selectedBill.fromDate || selectedBill.toDate ? ` (${selectedBill.fromDate || '-'} to ${selectedBill.toDate || '-'})` : ''} = ${formatINR(selectedBill.admissionCharge)}`
-                        : 'No admission'}
+                ? `${selectedBill.admissionDays} day${selectedBill.admissionDays === 1 ? '' : 's'} × ${formatINR(ADMISSION_FEE_PER_DAY)}${selectedBill.fromDate || selectedBill.toDate ? ` (${selectedBill.fromDate || '-'} to ${selectedBill.toDate || '-'})` : ''} = ${formatINR(selectedBill.admissionCharge)}`
+                : 'No admission'}
                     </span>
                   </div>
                 </div>
@@ -1126,14 +869,12 @@ export default function Billing({ onBack }: BillingProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {selectedBill.items.map((item, index) => (
-                      <tr key={`${selectedBill.id}-item-${index}`}>
+                    {selectedBill.items.map((item, index) => (<tr key={`${selectedBill.id}-item-${index}`}>
                         <td>{index + 1}</td>
                         <td>{item.description}</td>
                         <td>{item.qty}</td>
                         <td className="bill-amount">{formatINR(item.amount)}</td>
-                      </tr>
-                    ))}
+                      </tr>))}
                   </tbody>
                 </table>
               </div>
@@ -1165,12 +906,9 @@ export default function Billing({ onBack }: BillingProps) {
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  )
+        </div>)}
+    </div>);
 }
-
 const styles = `
 .bill-page {
   min-height: 100vh;
@@ -1815,4 +1553,4 @@ const styles = `
     break-inside: avoid;
   }
 }
-`
+`;

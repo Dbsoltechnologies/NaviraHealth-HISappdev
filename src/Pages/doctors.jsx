@@ -1,156 +1,127 @@
-import { useEffect, useMemo, useState } from 'react'
-
-export interface DoctorRecord {
-  id: string
-  name: string
-  department: string
-  specialization: string
-  qualification: string
-  experience: string
-  availability: string
-  room: string
-  phone: string
-  email: string
-  interests: string
+import { useEffect, useMemo, useState } from 'react';
+const sampleDoctors = [
+    {
+        id: 'd-1',
+        name: 'Dr. Nair',
+        department: 'General Medicine',
+        specialization: 'Internal Medicine',
+        qualification: 'MBBS, MD (Internal Medicine)',
+        experience: '12 years',
+        availability: 'Available today',
+        room: 'Room 101 · OPD 1',
+        phone: '+91 80 4500 1101',
+        email: 'dr.nair@navirahealth.example',
+        interests: 'Fever, respiratory infections, lifestyle disorders',
+    },
+    {
+        id: 'd-2',
+        name: 'Dr. Kapoor',
+        department: 'Cardiology',
+        specialization: 'Interventional Cardiology',
+        qualification: 'MBBS, DM (Cardiology)',
+        experience: '15 years',
+        availability: 'In OPD',
+        room: 'Room 204 · OPD 2',
+        phone: '+91 80 4500 1204',
+        email: 'dr.kapoor@navirahealth.example',
+        interests: 'Chest pain, hypertension, ECG and echo evaluation',
+    },
+    {
+        id: 'd-3',
+        name: 'Dr. Shah',
+        department: 'Orthopaedics',
+        specialization: 'Orthopaedic Surgery',
+        qualification: 'MBBS, MS (Orthopaedics)',
+        experience: '10 years',
+        availability: 'Available today',
+        room: 'Room 118 · OPD 1',
+        phone: '+91 80 4500 1118',
+        email: 'dr.shah@navirahealth.example',
+        interests: 'Sprains, fractures, joint pain and sports injuries',
+    },
+    {
+        id: 'd-4',
+        name: 'Dr. Menon',
+        department: 'Pediatrics',
+        specialization: 'General Pediatrics',
+        qualification: 'MBBS, DNB (Pediatrics)',
+        experience: '9 years',
+        availability: 'In OPD',
+        room: 'Room 108 · OPD 1',
+        phone: '+91 80 4500 1108',
+        email: 'dr.menon@navirahealth.example',
+        interests: 'Child health, vaccination, nutrition and growth',
+    },
+    {
+        id: 'd-5',
+        name: 'Dr. Bose',
+        department: 'Dermatology',
+        specialization: 'Clinical Dermatology',
+        qualification: 'MBBS, MD (Dermatology)',
+        experience: '8 years',
+        availability: 'Available today',
+        room: 'Room 302 · OPD 3',
+        phone: '+91 80 4500 1302',
+        email: 'dr.bose@navirahealth.example',
+        interests: 'Rashes, allergies, acne and chronic skin conditions',
+    },
+    {
+        id: 'd-6',
+        name: 'Dr. Mehta',
+        department: 'ENT',
+        specialization: 'Ear, Nose and Throat',
+        qualification: 'MBBS, MS (ENT)',
+        experience: '11 years',
+        availability: 'Available tomorrow',
+        room: 'Room 210 · OPD 2',
+        phone: '+91 80 4500 1210',
+        email: 'dr.mehta@navirahealth.example',
+        interests: 'Sinusitis, ear infections, vertigo and throat disorders',
+    },
+];
+function initials(name) {
+    return name
+        .replace(/^Dr\.\s*/i, '')
+        .trim()
+        .split(/\s+/)
+        .map((part) => part.charAt(0))
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
 }
-
-const sampleDoctors: DoctorRecord[] = [
-  {
-    id: 'd-1',
-    name: 'Dr. Nair',
-    department: 'General Medicine',
-    specialization: 'Internal Medicine',
-    qualification: 'MBBS, MD (Internal Medicine)',
-    experience: '12 years',
-    availability: 'Available today',
-    room: 'Room 101 · OPD 1',
-    phone: '+91 80 4500 1101',
-    email: 'dr.nair@navirahealth.example',
-    interests: 'Fever, respiratory infections, lifestyle disorders',
-  },
-  {
-    id: 'd-2',
-    name: 'Dr. Kapoor',
-    department: 'Cardiology',
-    specialization: 'Interventional Cardiology',
-    qualification: 'MBBS, DM (Cardiology)',
-    experience: '15 years',
-    availability: 'In OPD',
-    room: 'Room 204 · OPD 2',
-    phone: '+91 80 4500 1204',
-    email: 'dr.kapoor@navirahealth.example',
-    interests: 'Chest pain, hypertension, ECG and echo evaluation',
-  },
-  {
-    id: 'd-3',
-    name: 'Dr. Shah',
-    department: 'Orthopaedics',
-    specialization: 'Orthopaedic Surgery',
-    qualification: 'MBBS, MS (Orthopaedics)',
-    experience: '10 years',
-    availability: 'Available today',
-    room: 'Room 118 · OPD 1',
-    phone: '+91 80 4500 1118',
-    email: 'dr.shah@navirahealth.example',
-    interests: 'Sprains, fractures, joint pain and sports injuries',
-  },
-  {
-    id: 'd-4',
-    name: 'Dr. Menon',
-    department: 'Pediatrics',
-    specialization: 'General Pediatrics',
-    qualification: 'MBBS, DNB (Pediatrics)',
-    experience: '9 years',
-    availability: 'In OPD',
-    room: 'Room 108 · OPD 1',
-    phone: '+91 80 4500 1108',
-    email: 'dr.menon@navirahealth.example',
-    interests: 'Child health, vaccination, nutrition and growth',
-  },
-  {
-    id: 'd-5',
-    name: 'Dr. Bose',
-    department: 'Dermatology',
-    specialization: 'Clinical Dermatology',
-    qualification: 'MBBS, MD (Dermatology)',
-    experience: '8 years',
-    availability: 'Available today',
-    room: 'Room 302 · OPD 3',
-    phone: '+91 80 4500 1302',
-    email: 'dr.bose@navirahealth.example',
-    interests: 'Rashes, allergies, acne and chronic skin conditions',
-  },
-  {
-    id: 'd-6',
-    name: 'Dr. Mehta',
-    department: 'ENT',
-    specialization: 'Ear, Nose and Throat',
-    qualification: 'MBBS, MS (ENT)',
-    experience: '11 years',
-    availability: 'Available tomorrow',
-    room: 'Room 210 · OPD 2',
-    phone: '+91 80 4500 1210',
-    email: 'dr.mehta@navirahealth.example',
-    interests: 'Sinusitis, ear infections, vertigo and throat disorders',
-  },
-]
-
-interface DoctorsPageProps {
-  onBack?: () => void
+function availabilityClass(availability) {
+    if (availability === 'Available tomorrow')
+        return 'dc-chip dc-chip-follow';
+    return 'dc-chip dc-chip-active';
 }
-
-function initials(name: string): string {
-  return name
-    .replace(/^Dr\.\s*/i, '')
-    .trim()
-    .split(/\s+/)
-    .map((part) => part.charAt(0))
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-}
-
-function availabilityClass(availability: string): string {
-  if (availability === 'Available tomorrow') return 'dc-chip dc-chip-follow'
-  return 'dc-chip dc-chip-active'
-}
-
-export default function DoctorsPage({ onBack }: DoctorsPageProps) {
-  const [query, setQuery] = useState('')
-  const [department, setDepartment] = useState('All')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-
-  const departments = useMemo(
-    () => ['All', ...Array.from(new Set(sampleDoctors.map((doctor) => doctor.department)))],
-    [],
-  )
-
-  const filteredDoctors = useMemo(() => {
-    const search = query.trim().toLowerCase()
-    return sampleDoctors.filter((doctor) => {
-      const matchesDepartment = department === 'All' || doctor.department === department
-      const matchesSearch =
-        search === '' ||
-        doctor.name.toLowerCase().includes(search) ||
-        doctor.specialization.toLowerCase().includes(search) ||
-        doctor.department.toLowerCase().includes(search)
-      return matchesDepartment && matchesSearch
-    })
-  }, [query, department])
-
-  const selected = sampleDoctors.find((doctor) => doctor.id === selectedId) ?? null
-
-  useEffect(() => {
-    if (!selectedId) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedId(null)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedId])
-
-  return (
-    <div className="dc-page">
+export default function DoctorsPage({ onBack }) {
+    const [query, setQuery] = useState('');
+    const [department, setDepartment] = useState('All');
+    const [selectedId, setSelectedId] = useState(null);
+    const departments = useMemo(() => ['All', ...Array.from(new Set(sampleDoctors.map((doctor) => doctor.department)))], []);
+    const filteredDoctors = useMemo(() => {
+        const search = query.trim().toLowerCase();
+        return sampleDoctors.filter((doctor) => {
+            const matchesDepartment = department === 'All' || doctor.department === department;
+            const matchesSearch = search === '' ||
+                doctor.name.toLowerCase().includes(search) ||
+                doctor.specialization.toLowerCase().includes(search) ||
+                doctor.department.toLowerCase().includes(search);
+            return matchesDepartment && matchesSearch;
+        });
+    }, [query, department]);
+    const selected = sampleDoctors.find((doctor) => doctor.id === selectedId) ?? null;
+    useEffect(() => {
+        if (!selectedId)
+            return;
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape')
+                setSelectedId(null);
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedId]);
+    return (<div className="dc-page">
       <style>{styles}</style>
       <div className="dc-shell">
         <header className="dc-header">
@@ -159,32 +130,17 @@ export default function DoctorsPage({ onBack }: DoctorsPageProps) {
             <h1 className="dc-title">Doctors</h1>
             <p className="dc-subtitle">Find the available consultant for each department.</p>
           </div>
-          {onBack && (
-            <button type="button" className="dc-back" onClick={onBack}>
+          {onBack && (<button type="button" className="dc-back" onClick={onBack}>
               ← Back to dashboard
-            </button>
-          )}
+            </button>)}
         </header>
 
         <section className="dc-toolbar" aria-label="Doctor filters">
-          <input
-            className="dc-search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search doctor, department or specialization"
-            aria-label="Search doctors"
-          />
-          <select
-            className="dc-select"
-            value={department}
-            onChange={(event) => setDepartment(event.target.value)}
-            aria-label="Filter by department"
-          >
-            {departments.map((item) => (
-              <option key={item} value={item}>
+          <input className="dc-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search doctor, department or specialization" aria-label="Search doctors"/>
+          <select className="dc-select" value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="Filter by department">
+            {departments.map((item) => (<option key={item} value={item}>
                 {item === 'All' ? 'All departments' : item}
-              </option>
-            ))}
+              </option>))}
           </select>
           <span className="dc-count">{filteredDoctors.length} doctors</span>
         </section>
@@ -210,8 +166,7 @@ export default function DoctorsPage({ onBack }: DoctorsPageProps) {
                 </tr>
               </thead>
               <tbody>
-                {filteredDoctors.map((doctor) => (
-                  <tr key={doctor.id}>
+                {filteredDoctors.map((doctor) => (<tr key={doctor.id}>
                     <td>
                       <div className="dc-doctor-cell">
                         <span className="dc-avatar">{initials(doctor.name)}</span>
@@ -232,42 +187,24 @@ export default function DoctorsPage({ onBack }: DoctorsPageProps) {
                     </td>
                     <td className="dc-muted">{doctor.room}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="dc-view-btn"
-                        onClick={() => setSelectedId(doctor.id)}
-                      >
+                      <button type="button" className="dc-view-btn" onClick={() => setSelectedId(doctor.id)}>
                         View more
                       </button>
                     </td>
-                  </tr>
-                ))}
-                {filteredDoctors.length === 0 && (
-                  <tr>
+                  </tr>))}
+                {filteredDoctors.length === 0 && (<tr>
                     <td colSpan={8} className="dc-empty-row">
                       No doctors match this search.
                     </td>
-                  </tr>
-                )}
+                  </tr>)}
               </tbody>
             </table>
           </div>
         </section>
       </div>
 
-      {selected && (
-        <div
-          className="dc-modal-backdrop"
-          onClick={() => setSelectedId(null)}
-          role="presentation"
-        >
-          <div
-            className="dc-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dc-modal-name"
-            onClick={(event) => event.stopPropagation()}
-          >
+      {selected && (<div className="dc-modal-backdrop" onClick={() => setSelectedId(null)} role="presentation">
+          <div className="dc-modal" role="dialog" aria-modal="true" aria-labelledby="dc-modal-name" onClick={(event) => event.stopPropagation()}>
             <div className="dc-modal-head">
               <span className="dc-avatar dc-avatar-lg">{initials(selected.name)}</span>
               <div>
@@ -281,12 +218,7 @@ export default function DoctorsPage({ onBack }: DoctorsPageProps) {
               <span className={availabilityClass(selected.availability)}>
                 {selected.availability}
               </span>
-              <button
-                type="button"
-                className="dc-modal-close"
-                onClick={() => setSelectedId(null)}
-                aria-label="Close doctor details"
-              >
+              <button type="button" className="dc-modal-close" onClick={() => setSelectedId(null)} aria-label="Close doctor details">
                 ×
               </button>
             </div>
@@ -338,12 +270,9 @@ export default function DoctorsPage({ onBack }: DoctorsPageProps) {
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  )
+        </div>)}
+    </div>);
 }
-
 const styles = `
 .dc-page {
   min-height: 100vh;
@@ -679,5 +608,4 @@ const styles = `
     padding-right: 16px;
   }
 }
-`
-
+`;

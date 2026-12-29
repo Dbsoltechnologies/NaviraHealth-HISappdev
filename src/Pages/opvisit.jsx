@@ -1,29 +1,20 @@
-interface OpVisitProps {
-  onBack?: () => void
-}
-
-export default function OpVisit({ onBack }: OpVisitProps) {
-  return (
-    <div className="opvisit-page">
+export default function OpVisit({ onBack }) {
+    return (<div className="opvisit-page">
       <style>{styles}</style>
       <header className="opvisit-header">
         <div>
           <p className="opvisit-eyebrow">FRONT DESK</p>
           <h1 className="opvisit-title">OP Visit</h1>
         </div>
-        {onBack && (
-          <button type="button" className="opvisit-back" onClick={onBack}>
+        {onBack && (<button type="button" className="opvisit-back" onClick={onBack}>
             Back 
-          </button>
-        )}
+          </button>)}
       </header>
       <section className="opvisit-card">
         <p className="opvisit-empty">No OP visits recorded yet.</p>
       </section>
-    </div>
-  )
+    </div>);
 }
-
 const styles = `
 .opvisit-page {
   min-height: 100vh;
@@ -78,4 +69,4 @@ const styles = `
   font-size: 13px;
   text-align: center;
 }
-`
+`;

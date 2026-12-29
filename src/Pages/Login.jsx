@@ -36,8 +36,9 @@ export default function Login({ onLogin }) {
     
     const isHospitalAdmin =
       trimmedUserId === "Admin" && password === "Admin@123";
+    const isEmrAdmin = trimmedUserId === "emr" && password === "emr admin";
 
-    if ( !isHospitalAdmin) {
+    if (!isHospitalAdmin && !isEmrAdmin) {
       setError("Invalid User ID or password.");
       return;
     }
