@@ -208,7 +208,7 @@ export default function PatientSearch({
       {/* Global Top Header */}
       <header
         style={{
-          height: "56px",
+          height: "72px",
           backgroundColor: COLORS.primary,
           color: COLORS.onPrimary,
           padding: "0 16px",

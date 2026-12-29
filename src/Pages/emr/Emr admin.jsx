@@ -1,4 +1,4 @@
-﻿import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -301,7 +301,7 @@ export default function EMRPatientQueue({
       {/* Global Top Header */}
       <header
         style={{
-          height: "56px",
+          height: "72px",
           backgroundColor: COLORS.primary,
           color: COLORS.onPrimary,
           padding: "0 16px",

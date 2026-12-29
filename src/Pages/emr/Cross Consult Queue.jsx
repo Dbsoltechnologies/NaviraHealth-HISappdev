@@ -13,7 +13,6 @@ import {
   ClipboardCheck,
   CreditCard,
   ChevronRight,
-  Zap,
   Calendar,
   Monitor,
 } from "lucide-react";
@@ -236,7 +235,7 @@ export default function CrossConsultQueue({
       {/* Global Top Header */}
       <header
         style={{
-          height: "56px",
+          height: "72px",
           backgroundColor: COLORS.primary,
           color: COLORS.onPrimary,
           padding: "0 16px",
@@ -499,6 +498,7 @@ export default function CrossConsultQueue({
         <aside
           style={{
             width: sidebarCollapsed ? "72px" : "224px",
+            minHeight: "968px",
             flexShrink: 0,
             backgroundColor: COLORS.sidebarBg,
             color: COLORS.onSidebar,
@@ -734,100 +734,6 @@ export default function CrossConsultQueue({
                 </button>
               </div>
             )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-              paddingTop: "16px",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => navigate("/select-application")}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: sidebarCollapsed ? "center" : "space-between",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                backgroundColor: COLORS.sidebarBgDeep,
-                border: "1px solid rgba(255, 255, 255, 0.15)",
-                color: COLORS.onSidebar,
-                cursor: "pointer",
-              }}
-            >
-              <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <LayoutGrid
-                  size={14}
-                  color={COLORS.sidebarMuted}
-                  aria-hidden="true"
-                />
-                {!sidebarCollapsed && (
-                  <span
-                    style={{
-                      fontFamily: FONTS.body,
-                      fontSize: "12px",
-                      lineHeight: "16px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    All Applications
-                  </span>
-                )}
-              </span>
-              {!sidebarCollapsed && (
-                <ChevronRight
-                  size={14}
-                  color={COLORS.sidebarMuted}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-
-            <div
-              style={{
-                borderRadius: "8px",
-                backgroundColor: COLORS.surfaceCard,
-                padding: "8px 12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-              }}
-            >
-              <span
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  borderRadius: "4px",
-                  backgroundColor: COLORS.error,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: COLORS.onError,
-                  flexShrink: 0,
-                }}
-              >
-                <Zap size={11} aria-hidden="true" />
-              </span>
-              {!sidebarCollapsed && (
-                <span
-                  style={{
-                    fontFamily: FONTS.headline,
-                    fontSize: "14px",
-                    lineHeight: "20px",
-                    fontWeight: 600,
-                    color: COLORS.sidebarBg,
-                  }}
-                >
-                  s3 infosystem
-                </span>
-              )}
-            </div>
           </div>
         </aside>
 
