@@ -1,25 +1,19 @@
+import { useEmrSidebar } from "./EmrSidebar";
+import EmrReportsMenu from "./EmrReportsMenu";
+import EmrHeader from "./EmrHeader";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Calendar,
-  ChevronDown,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
   CreditCard,
-  FileText,
-  History,
-  Home,
-  Hospital,
-  LayoutGrid,
-  MapPin,
   Monitor,
   PanelLeftClose,
-  ReceiptText,
   Search,
   Stethoscope,
-  Users,
 } from "lucide-react";
 
 const CSS = `
@@ -27,45 +21,60 @@ const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap');
 
-.cr-page {
+/* ===== Sidebar CSS — matches EmrSidebar.css ===== */
+:root { --emr-sidebar-width: 224px; }
+.emr-fixed-sidebar {
+  position: fixed !important;
+  top: 68px !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  z-index: 4 !important;
+  width: var(--emr-sidebar-width, 224px) !important;
+  flex-shrink: 0 !important;
+  background-color: #0e335a !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  padding: 12px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  border-right: 1px solid #092241 !important;
+  box-sizing: border-box !important;
+  transition: width 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+.emr-sidebar-scroll, .cr-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 203, 255, 0.5) transparent;
+  -ms-overflow-style: auto;
+}
+.emr-sidebar-scroll::-webkit-scrollbar, .cr-sidebar::-webkit-scrollbar { width: 6px; height: 6px; }
+.emr-sidebar-scroll::-webkit-scrollbar-track, .cr-sidebar::-webkit-scrollbar-track { background: transparent; }
+.emr-sidebar-scroll::-webkit-scrollbar-thumb, .cr-sidebar::-webkit-scrollbar-thumb { background-color: rgba(154, 203, 255, 0.5); border-radius: 9999px; }
+.emr-sidebar-scroll::-webkit-scrollbar-thumb:hover, .cr-sidebar::-webkit-scrollbar-thumb:hover { background-color: rgba(154, 203, 255, 0.8); }
+
+/* ===== Consultation Register content (shell matches Emr admin.jsx) ===== */
+.cr-report {
   --primary: #0077BE;
-  --on-primary: #FFFFFF;
-  --primary-dark: #00629E;
-  --primary-tint: #E9F1FF;
-  --on-primary-tint: #004A79;
-  --sidebar-bg: #0E335A;
-  --sidebar-bg-deep: #092241;
-  --on-sidebar: #FFFFFF;
-  --sidebar-muted: #9ACBFF;
-  --surface: #F4F7FA;
   --surface-card: #FFFFFF;
   --surface-subtle: #EEF1F7;
   --on-surface: #181C20;
   --on-surface-muted: #5B5F64;
   --outline: #DCE3EF;
   --outline-strong: #C0C7D2;
-  --completed-badge: #15803D;
   --action-green: #15803D;
-  --on-action-green: #FFFFFF;
   --headline: "Public Sans", sans-serif;
   --body: "Open Sans", sans-serif;
   --label: "Open Sans", sans-serif;
   --mono: "Spline Sans Mono", monospace;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  color: var(--on-surface);
-  font-family: var(--body);
-  -webkit-font-smoothing: antialiased;
 }
-.cr-page *, .cr-page *::before, .cr-page *::after { box-sizing: border-box; }
-.cr-page button, .cr-page input, .cr-page select { font-family: inherit; }
-
-/* Typography tokens */
+.cr-page-header, .cr-content {
+  font-family: var(--body);
+  color: var(--on-surface);
+  font-size: 13px;
+}
 .cr-t-headline-lg { font-family: var(--headline); font-size: 20px; line-height: 28px; letter-spacing: -0.2px; font-weight: 600; }
-.cr-t-headline-md { font-family: var(--headline); font-size: 16px; line-height: 24px; font-weight: 600; }
-.cr-t-title-sm { font-family: var(--headline); font-size: 14px; line-height: 20px; font-weight: 600; }
 .cr-t-body-md { font-family: var(--body); font-size: 13px; line-height: 18px; font-weight: 400; }
 .cr-t-body-sm { font-family: var(--body); font-size: 12px; line-height: 16px; font-weight: 400; }
 .cr-t-label-lg { font-family: var(--label); font-size: 13px; line-height: 18px; font-weight: 600; }
@@ -75,212 +84,25 @@ const CSS = `
 .cr-uppercase { text-transform: uppercase; }
 .cr-tabular { font-variant-numeric: tabular-nums; }
 
-/* Global top header */
-.cr-topbar {
-  height: 56px;
-  flex-shrink: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-bottom: 1px solid var(--primary-dark);
-}
-.cr-topbar-left, .cr-topbar-right { display: flex; align-items: center; gap: 8px; }
-.cr-brand-mark {
-  width: 32px; height: 32px; flex-shrink: 0; border-radius: 6px;
-  background: var(--surface-card); color: var(--primary);
-  display: flex; align-items: center; justify-content: center;
-}
-.cr-brand-text { display: flex; flex-direction: column; }
-.cr-brand-text .cr-t-body-sm { color: var(--on-primary); }
-.cr-divider { width: 1px; height: 28px; margin: 0 4px; background: var(--primary-dark); }
-.cr-branch-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 12px; border-radius: 6px;
-  background: var(--primary-dark); color: var(--on-primary);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  transition: opacity 100ms ease-out;
-}
-.cr-branch-btn:hover { opacity: 0.95; }
-.cr-apps-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px 12px; border-radius: 6px;
-  background: var(--surface-card); color: var(--primary); border: none;
-  cursor: pointer;
-  transition: background-color 100ms ease-out;
-}
-.cr-apps-btn:hover { background: var(--primary-tint); }
-.cr-home-btn {
-  width: 36px; height: 36px; border-radius: 6px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--primary-dark); color: var(--on-primary);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  cursor: pointer;
-  transition: opacity 100ms ease-out;
-}
-.cr-home-btn:hover { opacity: 0.9; }
-.cr-user-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 4px 12px; border-radius: 6px;
-  background: var(--primary-dark); color: var(--on-primary);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  cursor: pointer;
-}
-.cr-user-avatar {
-  width: 28px; height: 28px; flex-shrink: 0; border-radius: 9999px;
-  background: var(--primary);
-  display: flex; align-items: center; justify-content: center;
-}
-.cr-user-text { display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
-.cr-user-text .cr-t-body-sm { color: var(--on-primary); }
-.cr-logo-chip {
-  flex-shrink: 0;
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 12px; border-radius: 6px;
-  background: var(--surface-card); color: var(--primary);
-}
-.cr-logo-chip .cr-t-label-sm { font-family: var(--headline); }
-
-/* Body shell */
-.cr-body-shell { display: flex; flex: 1; min-width: 0; }
-.cr-sidebar {
-  width: 224px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px;
-  background: var(--sidebar-bg);
-  color: var(--on-sidebar);
-  border-right: 1px solid var(--sidebar-bg-deep);
-  transition: width 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-.cr-sidebar--collapsed { width: 72px; }
-.cr-module-card {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px; margin-bottom: 16px;
-  border-radius: 12px;
-  background: var(--sidebar-bg-deep);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-.cr-sidebar--collapsed .cr-module-card { justify-content: center; padding: 8px; }
-.cr-module-info { display: flex; align-items: center; gap: 8px; }
-.cr-module-icon {
-  width: 36px; height: 36px; flex-shrink: 0; border-radius: 6px;
-  background: var(--primary); color: var(--on-primary);
-  display: flex; align-items: center; justify-content: center;
-}
-.cr-module-meta { display: flex; flex-direction: column; }
-.cr-module-meta .cr-t-label-sm { color: var(--sidebar-muted); }
-.cr-module-name { font-family: var(--headline); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--on-sidebar); }
-.cr-collapse-btn {
-  width: 28px; height: 28px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent; color: var(--sidebar-muted);
-  cursor: pointer;
-}
-.cr-collapse-btn:hover { color: var(--on-sidebar); }
-.cr-sidebar--collapsed .cr-collapse-btn { display: none; }
-.cr-menu-caption {
-  display: block;
-  padding: 0 8px;
-  margin-bottom: 8px;
-  color: var(--sidebar-muted);
-}
-.cr-sidebar--collapsed .cr-menu-caption { display: none; }
-.cr-nav { display: flex; flex-direction: column; gap: 4px; }
-.cr-nav-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px; border-radius: 6px;
-  text-decoration: none;
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--sidebar-muted);
-  transition: background-color 100ms ease-out, color 100ms ease-out;
-}
-.cr-sidebar--collapsed .cr-nav-item { justify-content: center; }
-.cr-nav-item:hover:not(.cr-nav-item--active) { background: var(--sidebar-bg-deep); color: var(--on-sidebar); }
-.cr-nav-item--active {
-  background: rgba(0, 98, 158, 0.6);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: var(--on-sidebar);
-}
-.cr-nav-icon {
-  width: 28px; height: 28px; flex-shrink: 0;
-  border-radius: 4px;
-  background: var(--sidebar-bg-deep);
-  display: flex; align-items: center; justify-content: center;
-}
-.cr-nav-icon--active { background: var(--completed-badge); }
-.cr-nav-label { font-family: var(--body); font-size: 13px; line-height: 18px; font-weight: 400; }
-.cr-nav-item--active .cr-nav-label { font-size: 12px; line-height: 16px; font-weight: 600; }
-.cr-sidebar--collapsed .cr-nav-label { display: none; }
-.cr-reports-section {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
-.cr-reports-toggle {
-  width: 100%;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 4px 8px;
-  margin-bottom: 4px;
-  background: transparent;
-  border: none;
-  color: var(--sidebar-muted);
-  cursor: pointer;
-}
-.cr-sidebar--collapsed .cr-reports-toggle span,
-.cr-sidebar--collapsed .cr-reports-toggle svg { display: none; }
-.cr-reports-toggle:hover { color: var(--on-sidebar); }
-.cr-reports-toggle svg { transition: transform 180ms ease-out; }
-.cr-reports-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
-
-/* Main workspace */
-.cr-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 96px;
-  background: var(--surface);
-}
-.cr-breadcrumb, .cr-page-header {
+.cr-page-header {
+  padding: 12px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 20px;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--outline);
+  background: var(--surface-card); border-bottom: 1px solid var(--outline);
 }
-.cr-page-header { padding: 12px 20px; }
-.cr-breadcrumb-left, .cr-breadcrumb-date { display: flex; align-items: center; gap: 8px; }
-.cr-breadcrumb-date { gap: 4px; color: var(--on-surface-muted); }
-.cr-breadcrumb-muted { font-family: var(--body); font-size: 12px; line-height: 16px; color: var(--on-surface-muted); }
-.cr-breadcrumb-current { font-family: var(--label); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--on-surface); }
 .cr-page-header-title { display: flex; align-items: center; gap: 8px; }
 .cr-page-header-title h1 { margin: 0; }
 .cr-page-header-actions { display: flex; align-items: center; gap: 8px; }
-.cr-secondary-btn {
+.cr-action-btn {
+  height: 32px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid #d2dfea; background: #fff; color: #294660;
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 4px 16px; border-radius: 6px;
-  background: var(--surface-card); color: var(--on-surface);
-  border: 1px solid var(--outline-strong);
-  cursor: pointer;
-  transition: background-color 100ms ease-out;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
-.cr-secondary-btn:hover { background: var(--surface-subtle); }
+.cr-action-btn:hover { background: #f3f7fa; }
 
-/* Screen content */
 .cr-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
   padding: 16px;
+  display: flex; flex-direction: column; gap: 16px;
 }
 .cr-filter-card, .cr-results-card {
   background: var(--surface-card);
@@ -314,33 +136,25 @@ const CSS = `
   padding: 8px 16px;
   border-radius: 6px;
   background: var(--action-green);
-  color: var(--on-action-green);
+  color: #fff;
   border: none;
   cursor: pointer;
   transition: opacity 100ms ease-out;
 }
 .cr-submit-btn:hover { opacity: 0.95; }
 
-/* Results card */
 .cr-results-card { overflow: hidden; }
 .cr-results-toolbar {
   padding: 8px 16px 0;
   border-bottom: 1px solid var(--outline);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
 }
 .cr-results-toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .cr-tabs { display: flex; align-items: center; gap: 8px; }
 .cr-tab {
   padding: 8px 12px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--on-surface-muted);
-  cursor: pointer;
+  background: transparent; border: none; border-bottom: 2px solid transparent;
+  color: var(--on-surface-muted); cursor: pointer;
 }
 .cr-tab:hover { color: var(--on-surface); }
 .cr-tab--active { border-bottom-color: var(--primary); color: var(--primary); }
@@ -363,22 +177,18 @@ const CSS = `
 .cr-inline-filters {
   padding: 12px 16px;
   border-bottom: 1px solid var(--outline);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 }
 .cr-inline-filters .cr-small-input,
 .cr-inline-filters .cr-small-select { width: 144px; }
 
-/* Tables */
 .cr-table-wrap { overflow-x: auto; }
 .cr-table { width: 100%; border-collapse: collapse; text-align: left; }
 .cr-table thead tr { background: var(--surface-subtle); border-bottom: 1px solid var(--outline); }
 .cr-table th span { color: var(--on-surface-muted); }
 .cr-table tbody tr { border-bottom: 1px solid var(--outline); transition: background-color 100ms ease-out; }
 .cr-table tbody tr:last-child { border-bottom: none; }
-.cr-table tbody tr:hover { background: var(--surface); }
+.cr-table tbody tr:hover { background: #f4f7fa; }
 .cr-table th, .cr-table td { white-space: nowrap; }
 .cr-table--summary th, .cr-table--summary td { padding: 8px 16px; }
 .cr-table--summary td { padding-top: 12px; padding-bottom: 12px; }
@@ -389,28 +199,37 @@ const CSS = `
 .cr-muted { color: var(--on-surface-muted); }
 .cr-empty-row { padding: 24px 16px !important; text-align: center; color: var(--on-surface-muted); }
 
-/* Floating IP badge */
 .cr-ip-badge {
-  position: fixed;
-  right: 20px;
-  bottom: 16px;
-  z-index: 20;
+  position: fixed; right: 20px; bottom: 16px; z-index: 20;
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  background: var(--surface-card);
-  border: 1px solid var(--outline);
+  padding: 4px 12px; border-radius: 9999px;
+  background: var(--surface-card); border: 1px solid var(--outline);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
 .cr-ip-badge .cr-t-mono-sm { color: var(--on-surface); }
 
 @media print {
-  .cr-topbar, .cr-sidebar, .cr-ip-badge, .cr-submit-btn, .cr-inline-filters { display: none; }
-  .cr-main { padding-bottom: 0; }
+  .fo-topbar, .emr-fixed-sidebar, .cr-ip-badge, .cr-submit-btn, .cr-inline-filters { display: none; }
+  .cr-main { position: static !important; padding-bottom: 0 !important; }
 }
 `;
 
-const NAV_ITEMS = [
+/* ===== Sidebar config — matches EmrSidebar.jsx ===== */
+const COLORS = {
+  primary: "#0077BE",
+  onPrimary: "#FFFFFF",
+  sidebarBg: "#0E335A",
+  sidebarBgDeep: "#092241",
+  onSidebar: "#FFFFFF",
+  sidebarMuted: "#9ACBFF",
+};
+
+const FONTS = {
+  headline: '"Public Sans", sans-serif',
+  body: '"Open Sans", sans-serif',
+};
+
+const EMR_NAV_ITEMS = [
   { id: "patient-queue", label: "EMR — Patient Queue", icon: Stethoscope, path: "/emr-admin" },
   { id: "patient-search", label: "Patient Search", icon: Search, path: "/emr/patient-search" },
   { id: "cross-consult", label: "Cross Consult Queue", icon: ClipboardList, path: "/emr/cross-consult" },
@@ -418,19 +237,25 @@ const NAV_ITEMS = [
   { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
 ];
 
-const REPORT_ITEMS = [
-  { id: "consultation-register", label: "Consultation Register", icon: ClipboardList, path: "/emr/consultation-register" },
-  { id: "prescription-register", label: "Prescription Register", icon: FileText, path: "/emr/prescription-register" },
-  { id: "cross-consultations", label: "Cross Consultations", icon: Users, path: "/emr/cross-consultations" },
-  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History, path: "/emr/old-his-op-visits" },
-  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText, path: "/emr/old-his-lab-bills" },
+const REPORT_PATHS = [
+  "/emr/consultation-register",
+  "/emr/prescription-register",
+  "/emr/cross-consultations",
+  "/emr/old-his-op-visits",
+  "/emr/old-his-lab-bills",
 ];
+
+function getActiveFromPath(pathname) {
+  const match = [...EMR_NAV_ITEMS.map((item) => ({ id: item.id, path: item.path })),
+    ...REPORT_PATHS.map((path) => ({ id: path.split("/").pop(), path }))]
+    .find((entry) => entry.path === pathname);
+  return match ? match.id : "patient-queue";
+}
 
 const QUICK_RANGES = ["Custom", "Today", "Yesterday", "Last 7 Days", "This Month"];
 const GROUP_BY_OPTIONS = ["Visit Date", "Doctor", "Department"];
 const DOCTOR_OPTIONS = ["Doctor: All", "SURYA NARAYANAN R", "Dr. MANIKANDAN S"];
 const REFERENCE_DATE = new Date(2026, 11, 30);
-const BREADCRUMB_DATE = "Wed, 30 Dec, 2026";
 const INITIAL_FROM = "11-11-2026";
 const INITIAL_TO = "30-12-2026";
 
@@ -490,11 +315,239 @@ function exportCsv(columns, rows, view) {
   URL.revokeObjectURL(url);
 }
 
-export default function ConsultationRegister() {
+/* ===== Sidebar — matches EmrSidebar.jsx ===== */
+function ConsultSidebar({
+  activeNav: activeNavProp,
+  setActiveNav: setActiveNavProp,
+  collapsed: collapsedProp,
+  onToggle,
+}) {
   const navigate = useNavigate();
-  const [activeNav, setActiveNav] = useState("consultation-register");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [reportsOpen, setReportsOpen] = useState(true);
+  const location = useLocation();
+  const { collapsed: contextCollapsed, setCollapsed: setContextCollapsed } = useEmrSidebar();
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState(null);
+
+  const isCollapsed = collapsedProp !== undefined ? collapsedProp : contextCollapsed;
+  const toggleCollapsed = () => {
+    if (onToggle) onToggle();
+    else if (collapsedProp === undefined) setContextCollapsed((prev) => !prev);
+    else setInternalCollapsed((prev) => !prev);
+  };
+  const activeNav = activeNavProp || getActiveFromPath(location.pathname);
+  const setActiveNav = setActiveNavProp || (() => {});
+
+  return (
+    <aside
+      className="emr-sidebar-scroll emr-fixed-sidebar"
+      style={{
+        position: "fixed",
+        top: "68px",
+        left: 0,
+        bottom: 0,
+        zIndex: 4,
+        width: isCollapsed ? "72px" : "224px",
+        flexShrink: 0,
+        backgroundColor: COLORS.sidebarBg,
+        color: COLORS.onSidebar,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: "12px",
+        overflowY: "auto",
+        overflowX: "hidden",
+        borderRight: `1px solid ${COLORS.sidebarBgDeep}`,
+        boxSizing: "border-box",
+        transition: "width 180ms cubic-bezier(0.2, 0, 0, 1)",
+      }}
+    >
+      <div>
+        {/* Active Module Card */}
+        <div
+          style={{
+            borderRadius: "12px",
+            backgroundColor: COLORS.sidebarBgDeep,
+            border: "1px solid rgba(255, 255, 255, 0.15)",
+            padding: "12px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: isCollapsed ? "center" : "space-between",
+            marginBottom: "16px",
+          }}
+        >
+          {!isCollapsed && (
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div
+                style={{
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "8px",
+                  backgroundColor: COLORS.primary,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: COLORS.onPrimary,
+                  flexShrink: 0,
+                }}
+              >
+                <Stethoscope size={16} aria-hidden="true" />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span
+                  style={{
+                    fontFamily: FONTS.body,
+                    fontSize: "12px",
+                    lineHeight: "14px",
+                    letterSpacing: "0.4px",
+                    fontWeight: 600,
+                    color: COLORS.sidebarMuted,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  MODULE
+                </span>
+                <span
+                  style={{
+                    fontFamily: FONTS.headline,
+                    fontSize: "14px",
+                    lineHeight: "20px",
+                    fontWeight: 600,
+                    color: COLORS.onSidebar,
+                  }}
+                >
+                  EMR
+                </span>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            aria-label="Collapse sidebar"
+            onClick={toggleCollapsed}
+            style={{
+              width: "28px",
+              height: "28px",
+              borderRadius: "6px",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              backgroundColor: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: COLORS.sidebarMuted,
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            <PanelLeftClose size={14} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Menu Section */}
+        {!isCollapsed && (
+          <div style={{ padding: "0 8px", marginBottom: "8px" }}>
+            <span
+              style={{
+                fontFamily: FONTS.body,
+                fontSize: "12px",
+                lineHeight: "14px",
+                letterSpacing: "0.4px",
+                fontWeight: 600,
+                color: COLORS.sidebarMuted,
+                textTransform: "uppercase",
+              }}
+            >
+              MENU
+            </span>
+          </div>
+        )}
+
+        <nav
+          aria-label="EMR Navigation"
+          style={{ display: "flex", flexDirection: "column", gap: "4px" }}
+        >
+          {EMR_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeNav === item.id;
+            const isHovered = hoveredNav === item.id;
+
+            return (
+              <a
+                key={item.id}
+                href={item.path || `#${item.id}`}
+                aria-current={isActive ? "page" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveNav(item.id);
+                  if (item.path) navigate(item.path);
+                }}
+                onMouseEnter={() => setHoveredNav(item.id)}
+                onMouseLeave={() => setHoveredNav(null)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: isCollapsed ? "center" : "flex-start",
+                  gap: "8px",
+                  padding: "8px",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  backgroundColor: isActive
+                    ? "rgba(0, 98, 158, 0.6)"
+                    : isHovered
+                    ? COLORS.sidebarBgDeep
+                    : "transparent",
+                  border: isActive
+                    ? "1px solid rgba(255, 255, 255, 0.2)"
+                    : "1px solid transparent",
+                  color: isActive || isHovered ? COLORS.onSidebar : COLORS.sidebarMuted,
+                  transition: "background-color 100ms ease-out, color 100ms ease-out",
+                }}
+              >
+                <span
+                  style={{
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "6px",
+                    backgroundColor: isActive ? COLORS.primary : COLORS.sidebarBgDeep,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                </span>
+                {!isCollapsed && (
+                  <span
+                    style={{
+                      fontFamily: FONTS.body,
+                      fontSize: isActive ? "12px" : "13px",
+                      lineHeight: isActive ? "16px" : "18px",
+                      fontWeight: isActive ? 600 : 400,
+                    }}
+                  >
+                    {item.label}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </nav>
+
+        <EmrReportsMenu
+          activeNav={activeNav}
+          setActiveNav={setActiveNav}
+          hoveredNav={hoveredNav}
+          setHoveredNav={setHoveredNav}
+          navigate={navigate}
+        />
+      </div>
+    </aside>
+  );
+}
+
+export default function ConsultationRegister() {
+  const { collapsed: sidebarCollapsed } = useEmrSidebar();
 
   const [quickRange, setQuickRange] = useState("Custom");
   const [fromDate, setFromDate] = useState(INITIAL_FROM);
@@ -505,6 +558,17 @@ export default function ConsultationRegister() {
   const [uhid, setUhid] = useState("");
   const [patient, setPatient] = useState("");
   const [doctor, setDoctor] = useState("Doctor: All");
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+    []
+  );
 
   const handleQuickRange = (range) => {
     setQuickRange(range);
@@ -542,166 +606,121 @@ export default function ConsultationRegister() {
     }
   };
 
-  const handleNavClick = (event, item) => {
-    event.preventDefault();
-    setActiveNav(item.id);
-    if (item.path) navigate(item.path);
-  };
-
-  const renderNavItem = (item) => {
-    const Icon = item.icon;
-    const isActive = activeNav === item.id;
-    return (
-      <a
-        key={item.id}
-        href={item.path || `#${item.id}`}
-        aria-current={isActive ? "page" : undefined}
-        title={sidebarCollapsed ? item.label : undefined}
-        onClick={(event) => handleNavClick(event, item)}
-        className={`cr-nav-item${isActive ? " cr-nav-item--active" : ""}`}
-      >
-        <span className={`cr-nav-icon${isActive ? " cr-nav-icon--active" : ""}`}>
-          <Icon size={14} aria-hidden="true" />
-        </span>
-        <span className="cr-nav-label">{item.label}</span>
-      </a>
-    );
-  };
-
   return (
-    <div className="cr-page">
+    <div
+      className="cr-report"
+      style={{
+        minHeight: "100vh",
+        paddingTop: "68px",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "#F4F7FA",
+        color: "#181C20",
+        fontFamily: '"Open Sans", sans-serif',
+        boxSizing: "border-box",
+        WebkitFontSmoothing: "antialiased",
+      }}
+    >
       <style>{CSS}</style>
 
-      {/* Global Top Header */}
-      <header className="cr-topbar">
-        <div className="cr-topbar-left">
-          <div className="cr-brand-mark"><span className="cr-t-title-sm">NH</span></div>
-          <div className="cr-brand-text">
-            <span className="cr-t-label-lg cr-uppercase">NAVIRA HEALTH MULTISPECIALITY CLINIC</span>
-            <span className="cr-t-body-sm">Hospital Information System</span>
-          </div>
-          <div className="cr-divider" />
-          <button type="button" className="cr-branch-btn">
-            <MapPin size={14} aria-hidden="true" />
-            <span className="cr-t-label-md">Main Branch</span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-        </div>
+      <EmrHeader />
 
-        <div className="cr-topbar-right">
-          <button type="button" className="cr-apps-btn">
-            <LayoutGrid size={16} aria-hidden="true" />
-            <span className="cr-t-label-lg">Applications</span>
-          </button>
-          <button type="button" className="cr-home-btn" aria-label="Home">
-            <Home size={16} aria-hidden="true" />
-          </button>
-          <button type="button" className="cr-user-btn">
-            <span className="cr-user-avatar"><span className="cr-t-label-sm">MS</span></span>
-            <span className="cr-user-text">
-              <span className="cr-t-label-md">MANIKANDAN S</span>
-              <span className="cr-t-body-sm">Admin</span>
-            </span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-          <div className="cr-logo-chip">
-            <Hospital size={16} aria-hidden="true" />
-            <span className="cr-t-label-sm cr-uppercase">NAVIRA</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Body Shell: Sidebar + Main Content */}
-      <div className="cr-body-shell">
-        <aside className={`cr-sidebar${sidebarCollapsed ? " cr-sidebar--collapsed" : ""}`}>
-          <div>
-            <div className="cr-module-card">
-              {!sidebarCollapsed && (
-                <div className="cr-module-info">
-                  <div className="cr-module-icon"><Stethoscope size={16} aria-hidden="true" /></div>
-                  <div className="cr-module-meta">
-                    <span className="cr-t-label-sm cr-uppercase">MODULE</span>
-                    <span className="cr-module-name">EMR</span>
-                  </div>
-                </div>
-              )}
-              <button
-                type="button"
-                aria-label="Collapse sidebar"
-                className="cr-collapse-btn"
-                onClick={() => setSidebarCollapsed((prev) => !prev)}
-              >
-                <PanelLeftClose size={14} aria-hidden="true" />
-              </button>
-            </div>
-
-            <span className="cr-menu-caption cr-t-label-sm cr-uppercase">MENU</span>
-            <nav aria-label="EMR Navigation" className="cr-nav">
-              {NAV_ITEMS.map(renderNavItem)}
-            </nav>
-
-            <div className="cr-reports-section">
-              <button
-                type="button"
-                aria-expanded={reportsOpen}
-                className="cr-reports-toggle"
-                onClick={() => setReportsOpen((prev) => !prev)}
-              >
-                <span className="cr-t-label-sm cr-uppercase">REPORTS</span>
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-              {reportsOpen && (
-                <nav aria-label="EMR Reports Navigation" className="cr-nav">
-                  {REPORT_ITEMS.map(renderNavItem)}
-                </nav>
-              )}
-            </div>
-          </div>
-        </aside>
+      {/* Body Shell: Sidebar + Main Content — matches Emr admin.jsx */}
+      <div style={{ display: "flex", flex: 1 }}>
+        {/* Persistent Left Sidebar */}
+        <ConsultSidebar />
 
         {/* Main Workspace */}
-        <main className="cr-main">
+        <main
+          className="emr-sidebar-scroll cr-main"
+          style={{
+            position: "fixed",
+            top: "68px",
+            left: sidebarCollapsed ? "72px" : "224px",
+            right: 0,
+            bottom: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            backgroundColor: "#F4F7FA",
+            display: "flex",
+            flexDirection: "column",
+            paddingBottom: "96px",
+            minWidth: 0,
+            transition: "left 180ms cubic-bezier(0.2, 0, 0, 1)",
+          }}
+        >
           {/* Breadcrumb Bar */}
-          <div className="cr-breadcrumb">
-            <div className="cr-breadcrumb-left">
-              <span className="cr-breadcrumb-muted">EMR</span>
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderBottom: "1px solid #DCE3EF",
+              padding: "8px 20px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                style={{
+                  fontFamily: '"Open Sans", sans-serif',
+                  fontSize: "12px",
+                  lineHeight: "16px",
+                  fontWeight: 400,
+                  color: "#5B5F64",
+                }}
+              >
+                EMR
+              </span>
               <ChevronRight size={12} color="#5B5F64" aria-hidden="true" />
-              <span className="cr-breadcrumb-current">Consultation Register</span>
+              <span
+                style={{
+                  fontFamily: '"Open Sans", sans-serif',
+                  fontSize: "12px",
+                  lineHeight: "16px",
+                  fontWeight: 600,
+                  color: "#181C20",
+                }}
+              >
+                EMR — Consultation Register
+              </span>
             </div>
-            <div className="cr-breadcrumb-date">
+            <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#5B5F64" }}>
               <Calendar size={13} aria-hidden="true" />
-              <span className="cr-t-body-sm cr-tabular">{BREADCRUMB_DATE}</span>
+              <span
+                style={{
+                  fontFamily: '"Open Sans", sans-serif',
+                  fontSize: "12px",
+                  lineHeight: "16px",
+                  fontWeight: 400,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {todayLabel}
+              </span>
             </div>
           </div>
 
           {/* Page Header */}
           <div className="cr-page-header">
             <div className="cr-page-header-title">
-              <BarChart3 size={16} color="#181C20" aria-hidden="true" />
+              <BarChart3 size={18} color="#181C20" aria-hidden="true" />
               <h1 className="cr-t-headline-lg">EMR — Consultation Register</h1>
             </div>
             <div className="cr-page-header-actions">
-              <button type="button" className="cr-secondary-btn" onClick={handleExport}>
-                <span className="cr-t-label-md">Export CSV</span>
-              </button>
-              <button type="button" className="cr-secondary-btn" onClick={() => window.print()}>
-                <span className="cr-t-label-md">Print</span>
-              </button>
+              <button type="button" className="cr-action-btn" onClick={handleExport}>Export CSV</button>
+              <button type="button" className="cr-action-btn" onClick={() => window.print()}>Print</button>
             </div>
           </div>
 
-          {/* Screen Content */}
           <div className="cr-content">
             {/* Report Filter Card */}
             <section className="cr-filter-card" aria-label="Report filters">
               <div className="cr-filter-row">
                 <label className="cr-field cr-field--range">
                   <span className="cr-field-label cr-t-label-sm cr-uppercase">QUICK RANGE</span>
-                  <select
-                    className="cr-input"
-                    value={quickRange}
-                    onChange={(event) => handleQuickRange(event.target.value)}
-                  >
+                  <select className="cr-input" value={quickRange} onChange={(event) => handleQuickRange(event.target.value)}>
                     {QUICK_RANGES.map((range) => <option key={range}>{range}</option>)}
                   </select>
                 </label>
@@ -740,7 +759,6 @@ export default function ConsultationRegister() {
 
             {/* Results Card */}
             <section className="cr-results-card" aria-label="Consultation register results">
-              {/* Tabs + Group by (Summary) + Record Count */}
               <div className="cr-results-toolbar">
                 <div className="cr-results-toolbar-left">
                   <div className="cr-tabs" role="tablist" aria-label="Report view">
@@ -761,12 +779,7 @@ export default function ConsultationRegister() {
                   {activeTab === "Summary" && (
                     <div className="cr-group-by">
                       <span className="cr-group-by-label cr-t-body-sm">Group by</span>
-                      <select
-                        aria-label="Group by"
-                        className="cr-small-select"
-                        value={groupBy}
-                        onChange={(event) => setGroupBy(event.target.value)}
-                      >
+                      <select aria-label="Group by" className="cr-small-select" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
                         {GROUP_BY_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                       </select>
                     </div>
@@ -778,52 +791,20 @@ export default function ConsultationRegister() {
                 </span>
               </div>
 
-              {/* Inline Filter Inputs */}
               <div className="cr-inline-filters">
-                <input
-                  type="text"
-                  placeholder="Visit No."
-                  aria-label="Visit No."
-                  className="cr-small-input"
-                  value={visitNo}
-                  onChange={(event) => setVisitNo(event.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="UHID"
-                  aria-label="UHID"
-                  className="cr-small-input"
-                  value={uhid}
-                  onChange={(event) => setUhid(event.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Patient"
-                  aria-label="Patient"
-                  className="cr-small-input"
-                  value={patient}
-                  onChange={(event) => setPatient(event.target.value)}
-                />
-                <select
-                  aria-label="Doctor filter"
-                  className="cr-small-select"
-                  value={doctor}
-                  onChange={(event) => setDoctor(event.target.value)}
-                >
+                <input type="text" placeholder="Visit No." aria-label="Visit No." className="cr-small-input" value={visitNo} onChange={(event) => setVisitNo(event.target.value)} />
+                <input type="text" placeholder="UHID" aria-label="UHID" className="cr-small-input" value={uhid} onChange={(event) => setUhid(event.target.value)} />
+                <input type="text" placeholder="Patient" aria-label="Patient" className="cr-small-input" value={patient} onChange={(event) => setPatient(event.target.value)} />
+                <select aria-label="Doctor filter" className="cr-small-select" value={doctor} onChange={(event) => setDoctor(event.target.value)}>
                   {DOCTOR_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                 </select>
               </div>
 
-              {/* Details Table */}
               {activeTab === "Details" && (
                 <div className="cr-table-wrap">
                   <table className="cr-table cr-table--details">
                     <thead>
-                      <tr>
-                        {DETAIL_COLUMNS.map((column) => (
-                          <th key={column}><span className="cr-t-label-sm cr-uppercase">{column}</span></th>
-                        ))}
-                      </tr>
+                      <tr>{DETAIL_COLUMNS.map((column) => <th key={column}><span className="cr-t-label-sm cr-uppercase">{column}</span></th>)}</tr>
                     </thead>
                     <tbody>
                       {visibleDetailRows.map((row, index) => (
@@ -851,7 +832,6 @@ export default function ConsultationRegister() {
                 </div>
               )}
 
-              {/* Summary Table */}
               {activeTab === "Summary" && (
                 <div className="cr-table-wrap">
                   <table className="cr-table cr-table--summary">

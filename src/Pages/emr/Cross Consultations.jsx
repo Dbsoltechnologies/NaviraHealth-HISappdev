@@ -1,21 +1,14 @@
+import EmrSidebar, { useEmrSidebar } from "./EmrSidebar";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Calendar,
   ChevronRight,
-  ClipboardCheck,
-  ClipboardList,
-  CreditCard,
-  PanelLeftClose,
   Printer,
   RotateCcw,
-  Search,
-  Stethoscope,
-  Users,
 } from "lucide-react";
 import EmrHeader from "./EmrHeader";
-import EmrReportsMenu from "./EmrReportsMenu";
 
 const CSS = `
 .ccr-page {
@@ -46,54 +39,6 @@ const CSS = `
 }
 .ccr-page *, .ccr-page *::before, .ccr-page *::after { box-sizing: border-box; }
 .ccr-body { display: flex; flex: 1; }
-.ccr-sidebar {
-  position: fixed; top: 68px; left: 0; bottom: 0; z-index: 4;
-  width: 224px; flex-shrink: 0; padding: 12px;
-  background: var(--sidebar-bg); color: var(--on-sidebar);
-  border-right: 1px solid var(--sidebar-deep);
-  overflow-y: auto; overflow-x: hidden;
-  transition: width 180ms cubic-bezier(0.2, 0, 0, 1);
-  scrollbar-width: thin; scrollbar-color: rgba(154, 203, 255, 0.5) transparent;
-}
-.ccr-sidebar--collapsed { width: 72px; }
-.ccr-module-card {
-  display: flex; align-items: center; justify-content: space-between;
-  border-radius: 12px; background: var(--sidebar-deep);
-  border: 1px solid rgba(255, 255, 255, 0.15); padding: 12px; margin-bottom: 16px;
-}
-.ccr-sidebar--collapsed .ccr-module-card { justify-content: center; padding: 8px; }
-.ccr-module-info { display: flex; align-items: center; gap: 8px; }
-.ccr-module-icon {
-  width: 36px; height: 36px; border-radius: 8px; background: var(--primary);
-  color: var(--on-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.ccr-module-text, .ccr-label { display: flex; flex-direction: column; }
-.ccr-label {
-  font-size: 12px; line-height: 14px; letter-spacing: 0.4px; font-weight: 600;
-  color: var(--sidebar-muted); text-transform: uppercase; padding: 0 8px; margin-bottom: 8px;
-}
-.ccr-module-name { font-family: var(--headline); font-size: 14px; line-height: 20px; font-weight: 600; }
-.ccr-collapse-btn {
-  width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent; color: var(--sidebar-muted);
-  display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
-}
-.ccr-sidebar .cr-nav { display: flex; flex-direction: column; gap: 4px; }
-.ccr-sidebar .cr-nav-item {
-  display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px;
-  text-decoration: none; background: transparent; border: 1px solid transparent;
-  color: var(--sidebar-muted); transition: background-color 100ms ease-out, color 100ms ease-out;
-}
-.ccr-sidebar--collapsed .cr-nav-item { justify-content: center; }
-.ccr-sidebar .cr-nav-item--active { background: rgba(0, 98, 158, 0.6); border-color: rgba(255, 255, 255, 0.2); color: var(--on-sidebar); }
-.ccr-sidebar .cr-nav-item--hover { background: var(--sidebar-deep); color: var(--on-sidebar); }
-.ccr-sidebar .cr-nav-icon {
-  width: 28px; height: 28px; border-radius: 6px; background: var(--sidebar-deep);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.ccr-sidebar .cr-nav-icon--active { background: var(--primary); }
-.ccr-sidebar .cr-nav-text { font-size: 13px; line-height: 18px; font-weight: 400; }
-.ccr-sidebar .cr-nav-item--active .cr-nav-text { font-size: 12px; line-height: 16px; font-weight: 600; }
 .ccr-main {
   position: fixed; top: 68px; left: 224px; right: 0; bottom: 0; z-index: 3;
   overflow-y: auto; overflow-x: hidden; background: var(--surface);
@@ -180,14 +125,6 @@ const CSS = `
 .ccr-empty { padding: 32px 12px !important; text-align: center; color: var(--muted); white-space: normal !important; }
 `;
 
-const NAV_ITEMS = [
-  { id: "patient-queue", label: "EMR — Patient Queue", icon: Stethoscope, path: "/emr-admin" },
-  { id: "patient-search", label: "Patient Search", icon: Search, path: "/emr/patient-search" },
-  { id: "cross-consult", label: "Cross Consult Queue", icon: ClipboardList, path: "/emr/cross-consult" },
-  { id: "summaries", label: "Summaries to Sign", icon: ClipboardCheck, path: "/emr/summary" },
-  { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
-];
-
 function formatDateISO(value = new Date()) {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 }
@@ -267,9 +204,7 @@ const COLUMNS = ["S.NO", "REQUEST NO", "DATE", "UHID", "PATIENT", "FROM", "TO", 
 
 export default function CrossConsultations() {
   const navigate = useNavigate();
-  const [activeNav, setActiveNav] = useState("cross-consultations");
-  const [hoveredNav, setHoveredNav] = useState(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { collapsed: sidebarCollapsed, setCollapsed: setSidebarCollapsed } = useEmrSidebar();
   const [draft, setDraft] = useState(initialFilters);
   const [applied, setApplied] = useState(initialFilters);
 
@@ -304,43 +239,7 @@ export default function CrossConsultations() {
       <EmrHeader />
 
       <div className="ccr-body">
-        <aside className={`ccr-sidebar${sidebarCollapsed ? " ccr-sidebar--collapsed" : ""}`}>
-          <div>
-            <div className="ccr-module-card">
-              {!sidebarCollapsed && (
-                <div className="ccr-module-info">
-                  <div className="ccr-module-icon"><Stethoscope size={16} aria-hidden="true" /></div>
-                  <div className="ccr-module-text">
-                    <span className="ccr-label" style={{ padding: 0, margin: 0 }}>MODULE</span>
-                    <span className="ccr-module-name">EMR</span>
-                  </div>
-                </div>
-              )}
-              <button type="button" className="ccr-collapse-btn" aria-label="Collapse sidebar" onClick={() => setSidebarCollapsed((prev) => !prev)}>
-                <PanelLeftClose size={14} aria-hidden="true" />
-              </button>
-            </div>
-
-            {!sidebarCollapsed && <div className="ccr-label">MENU</div>}
-            <nav aria-label="EMR Navigation" className="cr-nav">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeNav === item.id;
-                return (
-                  <a key={item.id} href={item.path || `#${item.id}`} aria-current={isActive ? "page" : undefined}
-                    onClick={(e) => { e.preventDefault(); setActiveNav(item.id); if (item.path) navigate(item.path); }}
-                    onMouseEnter={() => setHoveredNav(item.id)} onMouseLeave={() => setHoveredNav(null)}
-                    className={`cr-nav-item${isActive ? " cr-nav-item--active" : ""}${hoveredNav === item.id && !isActive ? " cr-nav-item--hover" : ""}`}>
-                    <span className={`cr-nav-icon${isActive ? " cr-nav-icon--active" : ""}`}><Icon size={14} aria-hidden="true" /></span>
-                    {!sidebarCollapsed && <span className="cr-nav-text">{item.label}</span>}
-                  </a>
-                );
-              })}
-            </nav>
-
-            <EmrReportsMenu activeNav={activeNav} setActiveNav={setActiveNav} hoveredNav={hoveredNav} setHoveredNav={setHoveredNav} navigate={navigate} />
-          </div>
-        </aside>
+        <EmrSidebar />
 
         <main className={`ccr-main${sidebarCollapsed ? " ccr-main--collapsed" : ""}`}>
           <div className="ccr-breadcrumb">

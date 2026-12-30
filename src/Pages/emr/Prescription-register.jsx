@@ -1,21 +1,10 @@
+import EmrSidebar, { useEmrSidebar } from "./EmrSidebar";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Calendar,
-  ChevronDown,
   ChevronRight,
-  ClipboardCheck,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  History,
-  PanelLeftClose,
-  Printer,
-  ReceiptText,
-  Search,
-  Stethoscope,
-  Users,
 } from "lucide-react";
 import EmrHeader from "./EmrHeader";
 
@@ -47,127 +36,6 @@ const PR_CSS = `
 }
 .pr-page * { box-sizing: border-box; }
 .pr-body { display: flex; flex: 1; }
-.pr-sidebar {
-  position: fixed;
-  top: 68px;
-  left: 0;
-  bottom: 0;
-  z-index: 4;
-  width: 224px;
-  flex-shrink: 0;
-  background-color: var(--pr-sidebar-bg);
-  color: var(--pr-on-sidebar);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px;
-  border-right: 1px solid var(--pr-sidebar-bg-deep);
-  transition: width 180ms cubic-bezier(0.2, 0, 0, 1);
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-.pr-sidebar--collapsed { width: 72px; }
-.pr-module-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-radius: 12px;
-  background-color: var(--pr-sidebar-bg-deep);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 12px;
-  margin-bottom: 16px;
-}
-.pr-sidebar--collapsed .pr-module-card { justify-content: center; padding: 8px; }
-.pr-module-info { display: flex; align-items: center; gap: 8px; }
-.pr-module-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background-color: var(--pr-primary);
-  color: var(--pr-on-sidebar);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.pr-module-text { display: flex; flex-direction: column; }
-.pr-module-label, .pr-section-label {
-  font-family: var(--pr-font-body);
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: 0.4px;
-  font-weight: 600;
-  color: var(--pr-sidebar-muted);
-  text-transform: uppercase;
-}
-.pr-module-name {
-  font-family: var(--pr-font-headline);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--pr-on-sidebar);
-}
-.pr-collapse-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background-color: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--pr-sidebar-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.pr-section-label { padding: 0 8px; margin-bottom: 8px; }
-.pr-nav { display: flex; flex-direction: column; gap: 4px; }
-.pr-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  text-decoration: none;
-  background-color: transparent;
-  border: 1px solid transparent;
-  color: var(--pr-sidebar-muted);
-  transition: background-color 100ms ease-out, color 100ms ease-out;
-}
-.pr-nav-item--active {
-  background-color: rgba(0, 98, 158, 0.6);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: var(--pr-on-sidebar);
-}
-.pr-nav-item--hover { background-color: var(--pr-sidebar-bg-deep); color: var(--pr-on-sidebar); }
-.pr-nav-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background-color: var(--pr-sidebar-bg-deep);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.pr-nav-icon--active { background-color: var(--pr-primary); }
-.pr-nav-text { font-family: var(--pr-font-body); font-size: 13px; line-height: 18px; font-weight: 400; }
-.pr-nav-item--active .pr-nav-text { font-size: 12px; line-height: 16px; font-weight: 600; }
-.pr-reports { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
-.pr-reports-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px;
-  margin-bottom: 4px;
-  background-color: transparent;
-  border: none;
-  color: var(--pr-sidebar-muted);
-  cursor: pointer;
-}
-.pr-reports-chevron { transition: transform 180ms ease-out; transform: rotate(0deg); }
-.pr-reports-chevron--closed { transform: rotate(-90deg); }
 .pr-main {
   position: fixed;
   top: 68px;
@@ -299,22 +167,6 @@ const PR_CSS = `
 .pr-submit-btn:hover { opacity: 0.95; }
 `;
 
-const NAV_ITEMS = [
-  { id: "patient-queue", label: "EMR — Patient Queue", icon: Stethoscope, path: "/emr-admin" },
-  { id: "patient-search", label: "Patient Search", icon: Search, path: "/emr/patient-search" },
-  { id: "cross-consult", label: "Cross Consult Queue", icon: ClipboardList, path: "/emr/cross-consult" },
-  { id: "summaries", label: "Summaries to Sign", icon: ClipboardCheck, path: "/emr/summary" },
-  { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
-];
-
-const REPORT_ITEMS = [
-  { id: "consultation-register", label: "Consultation Register", icon: ClipboardList, path: "/emr/consultation-register" },
-  { id: "prescription-register", label: "Prescription Register", icon: FileText, path: "/emr/prescription-register" },
-  { id: "cross-consultations", label: "Cross Consultations", icon: Users, path: "/emr/cross-consultations" },
-  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History, path: "/emr/old-his-op-visits" },
-  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText, path: "/emr/old-his-lab-bills" },
-];
-
 function formatDateISO(value = new Date()) {
   const day = String(value.getDate()).padStart(2, "0");
   const month = String(value.getMonth() + 1).padStart(2, "0");
@@ -323,10 +175,8 @@ function formatDateISO(value = new Date()) {
 
 export default function PrescriptionRegister() {
   const navigate = useNavigate();
-  const [activeNav, setActiveNav] = useState("prescription-register");
-  const [hoveredNav, setHoveredNav] = useState(null);
   const [reportsOpen, setReportsOpen] = useState(true);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { collapsed: sidebarCollapsed, setCollapsed: setSidebarCollapsed } = useEmrSidebar();
 
   const [quickRange, setQuickRange] = useState("Today");
   const [fromDate, setFromDate] = useState(formatDateISO);
@@ -377,113 +227,7 @@ export default function PrescriptionRegister() {
       <EmrHeader />
 
       <div className="pr-body">
-        <aside className={`pr-sidebar emr-sidebar-scroll${sidebarCollapsed ? " pr-sidebar--collapsed" : ""}`}>
-          <div>
-            <div className="pr-module-card">
-              {!sidebarCollapsed && (
-                <div className="pr-module-info">
-                  <div className="pr-module-icon">
-                    <Stethoscope size={16} aria-hidden="true" />
-                  </div>
-                  <div className="pr-module-text">
-                    <span className="pr-module-label">MODULE</span>
-                    <span className="pr-module-name">EMR</span>
-                  </div>
-                </div>
-              )}
-              <button
-                type="button"
-                className="pr-collapse-btn"
-                aria-label="Collapse sidebar"
-                onClick={() => setSidebarCollapsed((prev) => !prev)}
-              >
-                <PanelLeftClose size={14} aria-hidden="true" />
-              </button>
-            </div>
-
-            {!sidebarCollapsed && <div className="pr-section-label">MENU</div>}
-
-            <nav aria-label="EMR Navigation" className="pr-nav">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeNav === item.id;
-                const isHovered = hoveredNav === item.id;
-                return (
-                  <a
-                    key={item.id}
-                    href={item.path || `#${item.id}`}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setActiveNav(item.id);
-                      if (item.path) navigate(item.path);
-                    }}
-                    onMouseEnter={() => setHoveredNav(item.id)}
-                    onMouseLeave={() => setHoveredNav(null)}
-                    className={`pr-nav-item${isActive ? " pr-nav-item--active" : ""}${isHovered && !isActive ? " pr-nav-item--hover" : ""}`}
-                  >
-                    <span className={`pr-nav-icon${isActive ? " pr-nav-icon--active" : ""}`}>
-                      <Icon size={14} aria-hidden="true" />
-                    </span>
-                    {!sidebarCollapsed && <span className="pr-nav-text">{item.label}</span>}
-                  </a>
-                );
-              })}
-            </nav>
-
-            {!sidebarCollapsed && (
-              <div className="pr-reports">
-                <button
-                  type="button"
-                  className="pr-reports-toggle"
-                  aria-expanded={reportsOpen}
-                  onClick={() => setReportsOpen((prev) => !prev)}
-                >
-                  <span className="pr-section-label" style={{ padding: 0, margin: 0 }}>REPORTS</span>
-                  <ChevronDown
-                    size={14}
-                    aria-hidden="true"
-                    className={`pr-reports-chevron${reportsOpen ? "" : " pr-reports-chevron--closed"}`}
-                  />
-                </button>
-
-                {reportsOpen && (
-                  <nav aria-label="EMR Reports Navigation" className="pr-nav">
-                    {REPORT_ITEMS.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeNav === item.id;
-                      const isHovered = hoveredNav === item.id;
-                      return (
-                        <a
-                          key={item.id}
-                          href={item.path || `#${item.id}`}
-                          aria-current={isActive ? "page" : undefined}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setActiveNav(item.id);
-                            if (item.path) navigate(item.path);
-                          }}
-                          onMouseEnter={() => setHoveredNav(item.id)}
-                          onMouseLeave={() => setHoveredNav(null)}
-                          className={`pr-nav-item${isActive ? " pr-nav-item--active" : ""}${isHovered && !isActive ? " pr-nav-item--hover" : ""}`}
-                        >
-                          <span className={`pr-nav-icon${isActive ? " pr-nav-icon--active" : ""}`}>
-                            <Icon size={14} aria-hidden="true" />
-                          </span>
-                          {!sidebarCollapsed && (
-                            <span className="pr-nav-text" style={isActive ? { fontSize: "12px", lineHeight: "16px", fontWeight: 600 } : undefined}>
-                              {item.label}
-                            </span>
-                          )}
-                        </a>
-                      );
-                    })}
-                  </nav>
-                )}
-              </div>
-            )}
-          </div>
-        </aside>
+        <EmrSidebar />
 
         <main className={`pr-main emr-sidebar-scroll${sidebarCollapsed ? " pr-main--collapsed" : ""}`}>
           <div className="pr-breadcrumb">

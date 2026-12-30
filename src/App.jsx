@@ -20,6 +20,7 @@ import PrescriptionRegister from "./Pages/emr/Prescription-register";
 import CrossConsultations from "./Pages/emr/Cross Consultations";
 import OldOPVisits from "./Pages/emr/Old OP Visits";
 import OldHisLabBills from "./Pages/emr/Old Lab Bills";
+import { EmrSidebarProvider } from "./Pages/emr/EmrSidebar";
 import ReceptionDashboard from "./Pages/frontdesk/ReceptionDashboard";
 import EncountersToday from "./Pages/frontdesk/EncountersToday";
 import NewPatient from "./Pages/frontdesk/newpatient";
@@ -288,6 +289,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <EmrSidebarProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/welcome" element={<Welcome />} />
@@ -336,6 +338,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      </EmrSidebarProvider>
     </BrowserRouter>
   );
 }

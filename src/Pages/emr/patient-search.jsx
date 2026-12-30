@@ -1,3 +1,4 @@
+import EmrSidebar, { useEmrSidebar } from "./EmrSidebar";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,7 +11,6 @@ import {
   ChevronRight,
   Calendar,} from "lucide-react";
 import EmrHeader from "./EmrHeader";
-import EmrReportsMenu from "./EmrReportsMenu";
 
 const COLORS = {
   primary: "#0077BE",
@@ -37,14 +37,6 @@ const FONTS = {
   body: '"Open Sans", sans-serif',
   mono: '"Spline Sans Mono", monospace',
 };
-
-const NAV_ITEMS = [
-  { id: "patient-queue", label: "EMR — Patient Queue", icon: Stethoscope, path: "/emr-admin" },
-  { id: "patient-search", label: "Patient Search", icon: Search, path: "/emr/patient-search" },
-  { id: "cross-consult", label: "Cross Consult Queue", icon: ClipboardList, path: "/emr/cross-consult" },
-  { id: "summaries", label: "Summaries to Sign", icon: ClipboardCheck, path: "/emr/summary" },
-  { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
-];
 
 const labelStyle = {
   fontFamily: FONTS.body,
@@ -103,10 +95,8 @@ export default function PatientSearch({
   initialFilters = DEFAULT_FILTERS,
 } = {}) {
   const navigate = useNavigate();
-  const [activeNav, setActiveNav] = useState("patient-search");
-  const [hoveredNav, setHoveredNav] = useState(null);
   const [hoveredClear, setHoveredClear] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { collapsed: sidebarCollapsed, setCollapsed: setSidebarCollapsed } = useEmrSidebar();
   const [focusedField, setFocusedField] = useState(null);
   const [selectedUhid, setSelectedUhid] = useState(null);
 
@@ -204,223 +194,7 @@ export default function PatientSearch({
       {/* Body Shell: Sidebar + Main Content */}
       <div style={{ display: "flex", flex: 1 }}>
         {/* Persistent Left Sidebar */}
-        <aside
-          className="emr-sidebar-scroll"
-          style={{
-            position: "fixed",
-            top: "68px",
-            left: 0,
-            bottom: 0,
-            zIndex: 4,
-            width: sidebarCollapsed ? "72px" : "224px",
-            flexShrink: 0,
-            backgroundColor: COLORS.sidebarBg,
-            color: COLORS.onSidebar,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: "12px",
-            overflowY: "auto",
-            overflowX: "hidden",
-            borderRight: `1px solid ${COLORS.sidebarBgDeep}`,
-            boxSizing: "border-box",
-            transition: "width 180ms cubic-bezier(0.2, 0, 0, 1)",
-          }}
-        >
-          <div>
-            {/* Active Module Card */}
-            <div
-              style={{
-                borderRadius: "12px",
-                backgroundColor: COLORS.sidebarBgDeep,
-                border: "1px solid rgba(255, 255, 255, 0.15)",
-                padding: "12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: sidebarCollapsed ? "center" : "space-between",
-                marginBottom: "16px",
-              }}
-            >
-              {!sidebarCollapsed && (
-                <div
-                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
-                >
-                  <div
-                    style={{
-                      width: "36px",
-                      height: "36px",
-                      borderRadius: "8px",
-                      backgroundColor: COLORS.primary,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: COLORS.onPrimary,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Stethoscope size={16} aria-hidden="true" />
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    <span
-                      style={{
-                        fontFamily: FONTS.body,
-                        fontSize: "12px",
-                        lineHeight: "14px",
-                        letterSpacing: "0.4px",
-                        fontWeight: 600,
-                        color: COLORS.sidebarMuted,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      MODULE
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: FONTS.headline,
-                        fontSize: "14px",
-                        lineHeight: "20px",
-                        fontWeight: 600,
-                        color: COLORS.onSidebar,
-                      }}
-                    >
-                      EMR
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                aria-label="Collapse sidebar"
-                onClick={() => setSidebarCollapsed((prev) => !prev)}
-                style={{
-                  width: "28px",
-                  height: "28px",
-                  borderRadius: "6px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: COLORS.sidebarMuted,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                }}
-              >
-                <PanelLeftClose size={14} aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Menu Section */}
-            {!sidebarCollapsed && (
-              <div style={{ padding: "0 8px", marginBottom: "8px" }}>
-                <span
-                  style={{
-                    fontFamily: FONTS.body,
-                    fontSize: "12px",
-                    lineHeight: "14px",
-                    letterSpacing: "0.4px",
-                    fontWeight: 600,
-                    color: COLORS.sidebarMuted,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  MENU
-                </span>
-              </div>
-            )}
-
-            <nav
-              aria-label="EMR Navigation"
-              style={{ display: "flex", flexDirection: "column", gap: "4px" }}
-            >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeNav === item.id;
-                const isHovered = hoveredNav === item.id;
-
-                return (
-                  <a
-                    key={item.id}
-                    href={item.path || `#${item.id}`}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setActiveNav(item.id);
-                      if (item.path) {
-                        navigate(item.path);
-                      }
-                    }}
-                    onMouseEnter={() => setHoveredNav(item.id)}
-                    onMouseLeave={() => setHoveredNav(null)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: sidebarCollapsed
-                        ? "center"
-                        : "flex-start",
-                      gap: "8px",
-                      padding: "8px",
-                      borderRadius: "8px",
-                      textDecoration: "none",
-                      backgroundColor: isActive
-                        ? "rgba(0, 98, 158, 0.6)"
-                        : isHovered
-                        ? COLORS.sidebarBgDeep
-                        : "transparent",
-                      border: isActive
-                        ? "1px solid rgba(255, 255, 255, 0.2)"
-                        : "1px solid transparent",
-                      color:
-                        isActive || isHovered
-                          ? COLORS.onSidebar
-                          : COLORS.sidebarMuted,
-                      transition:
-                        "background-color 100ms ease-out, color 100ms ease-out",
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: "28px",
-                        height: "28px",
-                        borderRadius: "6px",
-                        backgroundColor: isActive
-                          ? COLORS.primary
-                          : COLORS.sidebarBgDeep,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Icon size={14} aria-hidden="true" />
-                    </span>
-                    {!sidebarCollapsed && (
-                      <span
-                        style={{
-                          fontFamily: FONTS.body,
-                          fontSize: isActive ? "12px" : "13px",
-                          lineHeight: isActive ? "16px" : "18px",
-                          fontWeight: isActive ? 600 : 400,
-                        }}
-                      >
-                        {item.label}
-                      </span>
-                    )}
-                  </a>
-                );
-              })}
-            </nav>
-
-            <EmrReportsMenu
-              activeNav={activeNav}
-              setActiveNav={setActiveNav}
-              hoveredNav={hoveredNav}
-              setHoveredNav={setHoveredNav}
-              navigate={navigate}
-            />
-          </div>
-        </aside>
+        <EmrSidebar />
 
         {/* Main Workspace */}
         <main
