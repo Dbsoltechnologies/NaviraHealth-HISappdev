@@ -71,24 +71,24 @@ const DEFAULT_DOCTORS = [
   "Dr. Bose",
 ];
 
-function formatDateDMY(value = new Date()) {
+function formatDateISO(value = new Date()) {
   const day = String(value.getDate()).padStart(2, "0");
   const month = String(value.getMonth() + 1).padStart(2, "0");
   const year = value.getFullYear();
-  return `${day}-${month}-${year}`;
+  return `${year}-${month}-${day}`;
 }
 
 const DEFAULT_QUEUE = [
-  { id: "q-1", token: 1, uhid: "MRN-24501", name: "Arjun Krishnan", mobile: "9845012340", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Manikandan S", progress: 20, status: "waiting", date: formatDateDMY() },
-  { id: "q-2", token: 2, uhid: "MRN-24502", name: "Aarav Sharma", mobile: "9845123456", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Nair", progress: 60, status: "consult", date: formatDateDMY() },
-  { id: "q-3", token: 3, uhid: "MRN-24503", name: "Meera Iyer", mobile: "9845234567", dept: "Pediatrics", scheme: "Insurance", doctor: "Dr. Kapoor", progress: 25, status: "waiting", date: formatDateDMY() },
-  { id: "q-4", token: 4, uhid: "MRN-24504", name: "Rohan Verma", mobile: "9845345678", dept: "Orthopaedics", scheme: "TPA", doctor: "Dr. Shah", progress: 15, status: "waiting", date: formatDateDMY() },
-  { id: "q-5", token: 5, uhid: "MRN-24505", name: "Fatima Khan", mobile: "9845456789", dept: "Dermatology", scheme: "Self Pay", doctor: "Dr. Bose", progress: 30, status: "waiting", date: formatDateDMY() },
-  { id: "q-6", token: 6, uhid: "MRN-24506", name: "Vikram Rao", mobile: "9845567890", dept: "Cardiology", scheme: "Insurance", doctor: "Dr. Manikandan S", progress: 100, status: "completed", date: formatDateDMY() },
-  { id: "q-7", token: 7, uhid: "MRN-24507", name: "Sneha Patil", mobile: "9845678901", dept: "ENT", scheme: "Self Pay", doctor: "Dr. Nair", progress: 20, status: "waiting", date: formatDateDMY() },
-  { id: "q-8", token: 8, uhid: "MRN-24508", name: "Priya Menon", mobile: "9845789012", dept: "Cardiology", scheme: "Insurance", doctor: "Dr. Kapoor", progress: 100, status: "completed", date: formatDateDMY() },
-  { id: "q-9", token: 9, uhid: "MRN-24509", name: "Kiran Desai", mobile: "9845890123", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Shah", progress: 100, status: "admitted", date: formatDateDMY() },
-  { id: "q-10", token: 10, uhid: "MRN-24510", name: "Sana Mir", mobile: "9845901234", dept: "Pediatrics", scheme: "TPA", doctor: "Dr. Bose", progress: 0, status: "cancelled", date: formatDateDMY() },
+  { id: "q-1", token: 1, uhid: "MRN-24501", name: "Arjun Krishnan", mobile: "9845012340", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Manikandan S", progress: 20, status: "waiting", date: formatDateISO() },
+  { id: "q-2", token: 2, uhid: "MRN-24502", name: "Aarav Sharma", mobile: "9845123456", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Nair", progress: 60, status: "consult", date: formatDateISO() },
+  { id: "q-3", token: 3, uhid: "MRN-24503", name: "Meera Iyer", mobile: "9845234567", dept: "Pediatrics", scheme: "Insurance", doctor: "Dr. Kapoor", progress: 25, status: "waiting", date: formatDateISO() },
+  { id: "q-4", token: 4, uhid: "MRN-24504", name: "Rohan Verma", mobile: "9845345678", dept: "Orthopaedics", scheme: "TPA", doctor: "Dr. Shah", progress: 15, status: "waiting", date: formatDateISO() },
+  { id: "q-5", token: 5, uhid: "MRN-24505", name: "Fatima Khan", mobile: "9845456789", dept: "Dermatology", scheme: "Self Pay", doctor: "Dr. Bose", progress: 30, status: "waiting", date: formatDateISO() },
+  { id: "q-6", token: 6, uhid: "MRN-24506", name: "Vikram Rao", mobile: "9845567890", dept: "Cardiology", scheme: "Insurance", doctor: "Dr. Manikandan S", progress: 100, status: "completed", date: formatDateISO() },
+  { id: "q-7", token: 7, uhid: "MRN-24507", name: "Sneha Patil", mobile: "9845678901", dept: "ENT", scheme: "Self Pay", doctor: "Dr. Nair", progress: 20, status: "waiting", date: formatDateISO() },
+  { id: "q-8", token: 8, uhid: "MRN-24508", name: "Priya Menon", mobile: "9845789012", dept: "Cardiology", scheme: "Insurance", doctor: "Dr. Kapoor", progress: 100, status: "completed", date: formatDateISO() },
+  { id: "q-9", token: 9, uhid: "MRN-24509", name: "Kiran Desai", mobile: "9845890123", dept: "General Medicine", scheme: "Self Pay", doctor: "Dr. Shah", progress: 100, status: "admitted", date: formatDateISO() },
+  { id: "q-10", token: 10, uhid: "MRN-24510", name: "Sana Mir", mobile: "9845901234", dept: "Pediatrics", scheme: "TPA", doctor: "Dr. Bose", progress: 0, status: "cancelled", date: formatDateISO() },
 ];
 
 const QUEUE_SECTIONS = [
@@ -179,7 +179,7 @@ export default function EMRPatientQueue({
   initialPatients = DEFAULT_QUEUE,
   doctors = DEFAULT_DOCTORS,
   initialDoctor = "All Doctors",
-  initialDate = formatDateDMY(),
+  initialDate = formatDateISO(),
   autoRefreshSeconds = 30,
 } = {}) {
   const navigate = useNavigate();
@@ -739,24 +739,13 @@ export default function EMRPatientQueue({
                     >
                       <input
                         id="queue-date"
-                        type="text"
+                        type="date"
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
                         style={{
                           ...inputBaseStyle,
-                          width: "128px",
-                          paddingRight: "32px",
+                          width: "148px",
                           fontVariantNumeric: "tabular-nums",
-                        }}
-                      />
-                      <Calendar
-                        size={14}
-                        color={COLORS.onSurfaceMuted}
-                        aria-hidden="true"
-                        style={{
-                          position: "absolute",
-                          right: "10px",
-                          pointerEvents: "none",
                         }}
                       />
                     </div>

@@ -104,8 +104,8 @@ export default function OPBilling() {
   const [hoveredBtn, setHoveredBtn] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const [fromDate, setFromDate] = useState("29-12-2026");
-  const [toDate, setToDate] = useState("29-12-2026");
+  const [fromDate, setFromDate] = useState("2026-12-29");
+  const [toDate, setToDate] = useState("2026-12-29");
   const [uhid, setUhid] = useState("");
   const [patientName, setPatientName] = useState("");
   const [mobile, setMobile] = useState("");
@@ -115,8 +115,8 @@ export default function OPBilling() {
   };
 
   const handleReset = () => {
-    setFromDate("29-12-2026");
-    setToDate("29-12-2026");
+    setFromDate("2026-12-29");
+    setToDate("2026-12-29");
     setUhid("");
     setPatientName("");
     setMobile("");
@@ -505,23 +505,12 @@ export default function OPBilling() {
                     }}
                   >
                     <input
-                      type="text"
+                      type="date"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
                       style={{
                         ...inputBaseStyle,
-                        paddingRight: "36px",
                         fontVariantNumeric: "tabular-nums",
-                      }}
-                    />
-                    <Calendar
-                      size={14}
-                      color={COLORS.onSurfaceMuted}
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        pointerEvents: "none",
                       }}
                     />
                   </div>
@@ -537,23 +526,12 @@ export default function OPBilling() {
                     }}
                   >
                     <input
-                      type="text"
+                      type="date"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
                       style={{
                         ...inputBaseStyle,
-                        paddingRight: "36px",
                         fontVariantNumeric: "tabular-nums",
-                      }}
-                    />
-                    <Calendar
-                      size={14}
-                      color={COLORS.onSurfaceMuted}
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        pointerEvents: "none",
                       }}
                     />
                   </div>

@@ -24,9 +24,9 @@ const FONTS = {
 const REPORT_ITEMS = [
   { id: "consultation-register", label: "Consultation Register", icon: ClipboardList, path: "/emr/consultation-register" },
   { id: "prescription-register", label: "Prescription Register", icon: FileText, path: "/emr/prescription-register" },
-  { id: "cross-consultations", label: "Cross Consultations", icon: Users },
-  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History },
-  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText },
+  { id: "cross-consultations", label: "Cross Consultations", icon: Users, path: "/emr/cross-consultations" },
+  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History, path: "/emr/old-his-op-visits" },
+  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText, path: "/emr/old-his-lab-bills" },
 ];
 
 export default function EmrReportsMenu({

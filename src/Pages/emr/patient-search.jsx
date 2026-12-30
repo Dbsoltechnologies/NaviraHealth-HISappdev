@@ -70,16 +70,16 @@ const DEFAULT_FILTERS = {
 };
 
 const DEFAULT_PATIENTS = [
-  { id: "pat-1", uhid: "MRN-24501", name: "Arjun Krishnan", gender: "Male", dob: "14-05-1988", mobile: "9845012340", aadhaar: "482917365012", dept: "General Medicine", doctor: "Dr. Manikandan S" },
-  { id: "pat-2", uhid: "MRN-24502", name: "Aarav Sharma", gender: "Male", dob: "22-09-1992", mobile: "9845123456", aadhaar: "593018274615", dept: "General Medicine", doctor: "Dr. Nair" },
-  { id: "pat-3", uhid: "MRN-24503", name: "Meera Iyer", gender: "Female", dob: "03-11-2018", mobile: "9845234567", aadhaar: "617284950324", dept: "Pediatrics", doctor: "Dr. Kapoor" },
-  { id: "pat-4", uhid: "MRN-24504", name: "Rohan Verma", gender: "Male", dob: "19-02-1985", mobile: "9845345678", aadhaar: "728495061738", dept: "Orthopaedics", doctor: "Dr. Shah" },
-  { id: "pat-5", uhid: "MRN-24505", name: "Fatima Khan", gender: "Female", dob: "27-07-1995", mobile: "9845456789", aadhaar: "839506172849", dept: "Dermatology", doctor: "Dr. Bose" },
-  { id: "pat-6", uhid: "MRN-24506", name: "Vikram Rao", gender: "Male", dob: "11-12-1974", mobile: "9845567890", aadhaar: "940617283950", dept: "Cardiology", doctor: "Dr. Manikandan S" },
-  { id: "pat-7", uhid: "MRN-24507", name: "Sneha Patil", gender: "Female", dob: "08-04-2001", mobile: "9845678901", aadhaar: "152738496051", dept: "ENT", doctor: "Dr. Nair" },
-  { id: "pat-8", uhid: "MRN-24508", name: "Priya Menon", gender: "Female", dob: "30-01-1990", mobile: "9845789012", aadhaar: "263849507162", dept: "Cardiology", doctor: "Dr. Kapoor" },
-  { id: "pat-9", uhid: "MRN-24509", name: "Kiran Desai", gender: "Male", dob: "16-08-1969", mobile: "9845890123", aadhaar: "374950618273", dept: "General Medicine", doctor: "Dr. Shah" },
-  { id: "pat-10", uhid: "MRN-24510", name: "Sana Mir", gender: "Female", dob: "05-06-2015", mobile: "9845901234", aadhaar: "485061729384", dept: "Pediatrics", doctor: "Dr. Bose" },
+  { id: "pat-1", uhid: "MRN-24501", name: "Arjun Krishnan", gender: "Male", dob: "1988-05-14", mobile: "9845012340", aadhaar: "482917365012", dept: "General Medicine", doctor: "Dr. Manikandan S" },
+  { id: "pat-2", uhid: "MRN-24502", name: "Aarav Sharma", gender: "Male", dob: "1992-09-22", mobile: "9845123456", aadhaar: "593018274615", dept: "General Medicine", doctor: "Dr. Nair" },
+  { id: "pat-3", uhid: "MRN-24503", name: "Meera Iyer", gender: "Female", dob: "2018-11-03", mobile: "9845234567", aadhaar: "617284950324", dept: "Pediatrics", doctor: "Dr. Kapoor" },
+  { id: "pat-4", uhid: "MRN-24504", name: "Rohan Verma", gender: "Male", dob: "1985-02-19", mobile: "9845345678", aadhaar: "728495061738", dept: "Orthopaedics", doctor: "Dr. Shah" },
+  { id: "pat-5", uhid: "MRN-24505", name: "Fatima Khan", gender: "Female", dob: "1995-07-27", mobile: "9845456789", aadhaar: "839506172849", dept: "Dermatology", doctor: "Dr. Bose" },
+  { id: "pat-6", uhid: "MRN-24506", name: "Vikram Rao", gender: "Male", dob: "1974-12-11", mobile: "9845567890", aadhaar: "940617283950", dept: "Cardiology", doctor: "Dr. Manikandan S" },
+  { id: "pat-7", uhid: "MRN-24507", name: "Sneha Patil", gender: "Female", dob: "2001-04-08", mobile: "9845678901", aadhaar: "152738496051", dept: "ENT", doctor: "Dr. Nair" },
+  { id: "pat-8", uhid: "MRN-24508", name: "Priya Menon", gender: "Female", dob: "1990-01-30", mobile: "9845789012", aadhaar: "263849507162", dept: "Cardiology", doctor: "Dr. Kapoor" },
+  { id: "pat-9", uhid: "MRN-24509", name: "Kiran Desai", gender: "Male", dob: "1969-08-16", mobile: "9845890123", aadhaar: "374950618273", dept: "General Medicine", doctor: "Dr. Shah" },
+  { id: "pat-10", uhid: "MRN-24510", name: "Sana Mir", gender: "Female", dob: "2015-06-05", mobile: "9845901234", aadhaar: "485061729384", dept: "Pediatrics", doctor: "Dr. Bose" },
 ];
 
 const PATIENT_COLUMNS = [
@@ -621,26 +621,12 @@ export default function PatientSearch({
                     }}
                   >
                     <input
-                      type="text"
-                      placeholder="dd-mm-yyyy"
+                      type="date"
                       value={dob}
                       onChange={(e) => setDob(e.target.value)}
                       onFocus={() => setFocusedField("dob")}
                       onBlur={() => setFocusedField(null)}
-                      style={{
-                        ...getInputStyle("dob", true),
-                        paddingRight: "36px",
-                      }}
-                    />
-                    <Calendar
-                      size={14}
-                      color={COLORS.onSurfaceMuted}
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        pointerEvents: "none",
-                      }}
+                      style={getInputStyle("dob", true)}
                     />
                   </div>
                 </label>

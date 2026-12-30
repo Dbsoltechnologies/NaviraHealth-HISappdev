@@ -310,15 +310,15 @@ const NAV_ITEMS = [
 const REPORT_ITEMS = [
   { id: "consultation-register", label: "Consultation Register", icon: ClipboardList, path: "/emr/consultation-register" },
   { id: "prescription-register", label: "Prescription Register", icon: FileText, path: "/emr/prescription-register" },
-  { id: "cross-consultations", label: "Cross Consultations", icon: Users },
-  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History },
-  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText },
+  { id: "cross-consultations", label: "Cross Consultations", icon: Users, path: "/emr/cross-consultations" },
+  { id: "old-his-op-visits", label: "Old HIS — OP Visits", icon: History, path: "/emr/old-his-op-visits" },
+  { id: "old-his-lab-bills", label: "Old HIS — Lab Bills", icon: ReceiptText, path: "/emr/old-his-lab-bills" },
 ];
 
-function formatDateDMY(value = new Date()) {
+function formatDateISO(value = new Date()) {
   const day = String(value.getDate()).padStart(2, "0");
   const month = String(value.getMonth() + 1).padStart(2, "0");
-  return `${day}-${month}-${value.getFullYear()}`;
+  return `${value.getFullYear()}-${month}-${day}`;
 }
 
 export default function PrescriptionRegister() {
@@ -329,8 +329,8 @@ export default function PrescriptionRegister() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [quickRange, setQuickRange] = useState("Today");
-  const [fromDate, setFromDate] = useState(formatDateDMY);
-  const [toDate, setToDate] = useState(formatDateDMY);
+  const [fromDate, setFromDate] = useState(formatDateISO);
+  const [toDate, setToDate] = useState(formatDateISO);
 
   const todayLabel = useMemo(
     () =>
@@ -347,23 +347,23 @@ export default function PrescriptionRegister() {
     setQuickRange(value);
     const now = new Date();
     if (value === "Today") {
-      const today = formatDateDMY(now);
+      const today = formatDateISO(now);
       setFromDate(today);
       setToDate(today);
     } else if (value === "Yesterday") {
       const yesterday = new Date(now);
       yesterday.setDate(yesterday.getDate() - 1);
-      const date = formatDateDMY(yesterday);
+      const date = formatDateISO(yesterday);
       setFromDate(date);
       setToDate(date);
     } else if (value === "Last 7 Days") {
       const start = new Date(now);
       start.setDate(start.getDate() - 6);
-      setFromDate(formatDateDMY(start));
-      setToDate(formatDateDMY(now));
+      setFromDate(formatDateISO(start));
+      setToDate(formatDateISO(now));
     } else if (value === "This Month") {
-      setFromDate(formatDateDMY(new Date(now.getFullYear(), now.getMonth(), 1)));
-      setToDate(formatDateDMY(now));
+      setFromDate(formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)));
+      setToDate(formatDateISO(now));
     }
   };
 
@@ -529,12 +529,11 @@ export default function PrescriptionRegister() {
                   <span className="pr-field-label">FROM DATE</span>
                   <div className="pr-date-wrap">
                     <input
-                      type="text"
+                      type="date"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
                       className="pr-input pr-input--date"
                     />
-                    <Calendar size={14} color="#5B5F64" aria-hidden="true" className="pr-date-icon" />
                   </div>
                 </label>
 
@@ -542,12 +541,11 @@ export default function PrescriptionRegister() {
                   <span className="pr-field-label">TO DATE</span>
                   <div className="pr-date-wrap">
                     <input
-                      type="text"
+                      type="date"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
                       className="pr-input pr-input--date"
                     />
-                    <Calendar size={14} color="#5B5F64" aria-hidden="true" className="pr-date-icon" />
                   </div>
                 </label>
 

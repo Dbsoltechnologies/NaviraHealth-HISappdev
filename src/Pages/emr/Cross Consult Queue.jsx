@@ -53,12 +53,12 @@ const NAV_ITEMS = [
   { id: "op-billing", label: "OP Billing", icon: CreditCard, path: "/emr/op-billing" },
 ];
 
-function formatDateDMY(offsetDays = 0) {
+function formatDateISO(offsetDays = 0) {
   const value = new Date();
   value.setDate(value.getDate() + offsetDays);
   const day = String(value.getDate()).padStart(2, "0");
   const month = String(value.getMonth() + 1).padStart(2, "0");
-  return `${day}-${month}-${value.getFullYear()}`;
+  return `${value.getFullYear()}-${month}-${day}`;
 }
 
 const STATUS_PILLS = [
@@ -113,22 +113,22 @@ const PRIORITY_META = {
 };
 
 const DEFAULT_CONSULTS = [
-  { id: "cc-1", requestNo: "CC-1001", token: 1, uhid: "MRN-24501", patient: "Arjun Krishnan", fromDept: "Cardiology", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Breathlessness with hypertension", priority: "Urgent", status: "pending", tab: "incoming", date: formatDateDMY() },
-  { id: "cc-2", requestNo: "CC-1002", token: 7, uhid: "MRN-24507", patient: "Sneha Patil", fromDept: "ENT", fromDoctor: "Dr. Nair", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Recurrent sinusitis evaluation", priority: "Routine", status: "pending", tab: "incoming", date: formatDateDMY() },
-  { id: "cc-3", requestNo: "CC-1003", token: 3, uhid: "MRN-24503", patient: "Meera Iyer", fromDept: "Pediatrics", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Fever workup opinion", priority: "High", status: "accepted", tab: "incoming", date: formatDateDMY() },
-  { id: "cc-4", requestNo: "CC-1004", token: 6, uhid: "MRN-24506", patient: "Vikram Rao", fromDept: "Cardiology", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Cardiac clearance review", priority: "Routine", status: "completed", tab: "incoming", date: formatDateDMY() },
-  { id: "cc-5", requestNo: "CC-1005", token: 2, uhid: "MRN-24508", patient: "Priya Menon", fromDept: "Cardiology", fromDoctor: "Dr. Bose", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Diabetes co-management", priority: "Routine", status: "pending", tab: "incoming", date: formatDateDMY(-1) },
-  { id: "cc-6", requestNo: "CC-1006", token: 5, uhid: "MRN-24505", patient: "Fatima Khan", fromDept: "Dermatology", fromDoctor: "Dr. Bose", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Steroid protocol opinion", priority: "Routine", status: "cancelled", tab: "incoming", date: formatDateDMY() },
-  { id: "cc-7", requestNo: "CC-2001", token: 4, uhid: "MRN-24504", patient: "Rohan Verma", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Orthopaedics", toDoctor: "Dr. Shah", reason: "Knee pain imaging advice", priority: "Routine", status: "pending", tab: "sent", date: formatDateDMY() },
-  { id: "cc-8", requestNo: "CC-2002", token: 9, uhid: "MRN-24509", patient: "Kiran Desai", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Cardiology", toDoctor: "Dr. Kapoor", reason: "ECG changes evaluation", priority: "Urgent", status: "pending", tab: "sent", date: formatDateDMY() },
-  { id: "cc-9", requestNo: "CC-2003", token: 10, uhid: "MRN-24510", patient: "Sana Mir", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Pediatrics", toDoctor: "Dr. Nair", reason: "Pediatric dosing review", priority: "Routine", status: "accepted", tab: "sent", date: formatDateDMY() },
-  { id: "cc-10", requestNo: "CC-2004", token: 2, uhid: "MRN-24502", patient: "Aarav Sharma", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "ENT", toDoctor: "Dr. Bose", reason: "Persistent throat pain", priority: "Routine", status: "completed", tab: "sent", date: formatDateDMY() },
-  { id: "cc-11", requestNo: "CC-2005", token: 1, uhid: "MRN-24501", patient: "Arjun Krishnan", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Dermatology", toDoctor: "Dr. Bose", reason: "Drug rash assessment", priority: "High", status: "cancelled", tab: "sent", date: formatDateDMY() },
+  { id: "cc-1", requestNo: "CC-1001", token: 1, uhid: "MRN-24501", patient: "Arjun Krishnan", fromDept: "Cardiology", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Breathlessness with hypertension", priority: "Urgent", status: "pending", tab: "incoming", date: formatDateISO() },
+  { id: "cc-2", requestNo: "CC-1002", token: 7, uhid: "MRN-24507", patient: "Sneha Patil", fromDept: "ENT", fromDoctor: "Dr. Nair", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Recurrent sinusitis evaluation", priority: "Routine", status: "pending", tab: "incoming", date: formatDateISO() },
+  { id: "cc-3", requestNo: "CC-1003", token: 3, uhid: "MRN-24503", patient: "Meera Iyer", fromDept: "Pediatrics", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Fever workup opinion", priority: "High", status: "accepted", tab: "incoming", date: formatDateISO() },
+  { id: "cc-4", requestNo: "CC-1004", token: 6, uhid: "MRN-24506", patient: "Vikram Rao", fromDept: "Cardiology", fromDoctor: "Dr. Kapoor", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Cardiac clearance review", priority: "Routine", status: "completed", tab: "incoming", date: formatDateISO() },
+  { id: "cc-5", requestNo: "CC-1005", token: 2, uhid: "MRN-24508", patient: "Priya Menon", fromDept: "Cardiology", fromDoctor: "Dr. Bose", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Diabetes co-management", priority: "Routine", status: "pending", tab: "incoming", date: formatDateISO(-1) },
+  { id: "cc-6", requestNo: "CC-1006", token: 5, uhid: "MRN-24505", patient: "Fatima Khan", fromDept: "Dermatology", fromDoctor: "Dr. Bose", toDept: "General Medicine", toDoctor: "Dr. Manikandan S", reason: "Steroid protocol opinion", priority: "Routine", status: "cancelled", tab: "incoming", date: formatDateISO() },
+  { id: "cc-7", requestNo: "CC-2001", token: 4, uhid: "MRN-24504", patient: "Rohan Verma", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Orthopaedics", toDoctor: "Dr. Shah", reason: "Knee pain imaging advice", priority: "Routine", status: "pending", tab: "sent", date: formatDateISO() },
+  { id: "cc-8", requestNo: "CC-2002", token: 9, uhid: "MRN-24509", patient: "Kiran Desai", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Cardiology", toDoctor: "Dr. Kapoor", reason: "ECG changes evaluation", priority: "Urgent", status: "pending", tab: "sent", date: formatDateISO() },
+  { id: "cc-9", requestNo: "CC-2003", token: 10, uhid: "MRN-24510", patient: "Sana Mir", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Pediatrics", toDoctor: "Dr. Nair", reason: "Pediatric dosing review", priority: "Routine", status: "accepted", tab: "sent", date: formatDateISO() },
+  { id: "cc-10", requestNo: "CC-2004", token: 2, uhid: "MRN-24502", patient: "Aarav Sharma", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "ENT", toDoctor: "Dr. Bose", reason: "Persistent throat pain", priority: "Routine", status: "completed", tab: "sent", date: formatDateISO() },
+  { id: "cc-11", requestNo: "CC-2005", token: 1, uhid: "MRN-24501", patient: "Arjun Krishnan", fromDept: "General Medicine", fromDoctor: "Dr. Manikandan S", toDept: "Dermatology", toDoctor: "Dr. Bose", reason: "Drug rash assessment", priority: "High", status: "cancelled", tab: "sent", date: formatDateISO() },
 ];
 
 export default function CrossConsultQueue({
   initialConsults = DEFAULT_CONSULTS,
-  initialDate = formatDateDMY(),
+  initialDate = formatDateISO(),
   initialTab = "incoming",
   initialStatus = "pending",
 } = {}) {
@@ -588,14 +588,14 @@ export default function CrossConsultQueue({
                 }}
               >
                 <input
-                  type="text"
+                  type="date"
                   aria-label="Consult Date"
                   value={consultDate}
                   onChange={(e) => setConsultDate(e.target.value)}
                   style={{
-                    width: "144px",
+                    width: "160px",
                     boxSizing: "border-box",
-                    padding: "8px 36px 8px 12px",
+                    padding: "8px 12px",
                     borderRadius: "6px",
                     backgroundColor: COLORS.surfaceCard,
                     border: `1px solid ${COLORS.outlineStrong}`,
@@ -606,16 +606,6 @@ export default function CrossConsultQueue({
                     color: COLORS.onSurface,
                     fontVariantNumeric: "tabular-nums",
                     outline: "none",
-                  }}
-                />
-                <Calendar
-                  size={14}
-                  color={COLORS.onSurfaceMuted}
-                  aria-hidden="true"
-                  style={{
-                    position: "absolute",
-                    right: "10px",
-                    pointerEvents: "none",
                   }}
                 />
               </div>

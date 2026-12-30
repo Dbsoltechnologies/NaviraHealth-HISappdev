@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -17,6 +17,9 @@ import Summary from "./Pages/emr/Summary";
 import OPBilling from "./Pages/emr/opbilling";
 import ConsultationRegister from "./Pages/emr/consult register";
 import PrescriptionRegister from "./Pages/emr/Prescription-register";
+import CrossConsultations from "./Pages/emr/Cross Consultations";
+import OldOPVisits from "./Pages/emr/Old OP Visits";
+import OldHisLabBills from "./Pages/emr/Old Lab Bills";
 import ReceptionDashboard from "./Pages/frontdesk/ReceptionDashboard";
 import EncountersToday from "./Pages/frontdesk/EncountersToday";
 import NewPatient from "./Pages/frontdesk/newpatient";
@@ -297,6 +300,9 @@ function App() {
         <Route path="/emr/op-billing" element={<OPBilling />} />
         <Route path="/emr/consultation-register" element={<ConsultationRegister />} />
         <Route path="/emr/prescription-register" element={<PrescriptionRegister />} />
+        <Route path="/emr/cross-consultations" element={<CrossConsultations />} />
+        <Route path="/emr/old-his-op-visits" element={<OldOPVisits />} />
+        <Route path="/emr/old-his-lab-bills" element={<OldHisLabBills />} />
 
         <Route
           path="/front-office"
